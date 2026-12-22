@@ -33,7 +33,7 @@ tags:
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/renegadecrew/RenegadeSec-4B/blob/main/RenegadeSec-4B_v1_Colab_Demo.ipynb)
 [![Base Model](https://img.shields.io/badge/Base-Qwen3.5--4B-blue?style=flat-square)](https://huggingface.co/Qwen/Qwen3.5-4B)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
-[![GGUF](https://img.shields.io/badge/Ollama-GGUF_Q8__0-black?style=flat-square)](https://huggingface.co/renegadecrew/RenegadeSec-4B-GGUF)
+[![GGUF](https://img.shields.io/badge/Ollama-GGUF_Q8__0-black?style=flat-square)](https://huggingface.co/dev101x/RenegadeSec-4B-GGUF)
 
 **RenegadeSec-4B v1.0** is a compact, strictly grounded **Detection Engineering & Cyber Threat Intelligence** LoRA fine-tune of `Qwen/Qwen3.5-4B` built by **RenegadeCrew** ([`DevCop95`](https://github.com/DevCop95)).
 
@@ -51,7 +51,7 @@ Instead of trying to memorize CVEs in weights (which goes stale immediately and 
 ## Quick Start — Ollama (1 Line)
 
 ```bash
-ollama run hf.co/renegadecrew/RenegadeSec-4B-GGUF:Q8_0
+ollama run hf.co/dev101x/RenegadeSec-4B-GGUF:Q8_0
 ```
 
 Or build locally with the included [`Modelfile`](./Modelfile):
@@ -69,7 +69,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 
 BASE_ID = "Qwen/Qwen3.5-4B"
-ADAPTER_ID = "renegadecrew/RenegadeSec-4B"
+ADAPTER_ID = "dev101x/RenegadeSec-4B"
 
 tok = AutoTokenizer.from_pretrained(BASE_ID)
 base = AutoModelForCausalLM.from_pretrained(BASE_ID, dtype=torch.bfloat16, device_map="auto")
