@@ -1,4 +1,5 @@
-FROM ./RenegadeSec-4B-v1.0-Q8_0.gguf
+# Default uses Q4_K_M (2.74 GB). Swap to Q5_K_M or Q8_0 if preferred.
+FROM ./RenegadeSec-4B-v1.0-Q4_K_M.gguf
 
 PARAMETER temperature 0.0
 PARAMETER top_p 1.0

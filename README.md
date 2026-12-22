@@ -33,7 +33,7 @@ tags:
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/renegadecrew/RenegadeSec-4B/blob/main/RenegadeSec-4B_v1_Colab_Demo.ipynb)
 [![Base Model](https://img.shields.io/badge/Base-Qwen3.5--4B-blue?style=flat-square)](https://huggingface.co/Qwen/Qwen3.5-4B)
 [![License](https://img.shields.io/badge/License-Apache_2.0-green?style=flat-square)](https://www.apache.org/licenses/LICENSE-2.0)
-[![GGUF](https://img.shields.io/badge/Ollama-GGUF_Q8__0-black?style=flat-square)](https://huggingface.co/dev101x/RenegadeSec-4B-GGUF)
+[![GGUF](https://img.shields.io/badge/Ollama-GGUF_Q4__K__M_|_Q5__K__M_|_Q8__0-black?style=flat-square)](https://huggingface.co/dev101x/RenegadeSec-4B-GGUF)
 
 **RenegadeSec-4B v1.0** is a compact, strictly grounded **Detection Engineering & Cyber Threat Intelligence** LoRA fine-tune of `Qwen/Qwen3.5-4B` built by **RenegadeCrew** ([`DevCop95`](https://github.com/DevCop95)).
 
@@ -50,9 +50,26 @@ Instead of trying to memorize CVEs in weights (which goes stale immediately and 
 
 ## Quick Start — Ollama (1 Line)
 
+Pick the quantization that fits your RAM/VRAM:
+
 ```bash
+# Recommended for laptops / 4-8 GB VRAM (~2.74 GB)
+ollama run hf.co/dev101x/RenegadeSec-4B-GGUF:Q4_K_M
+
+# Balanced quality/size (~3.09 GB)
+ollama run hf.co/dev101x/RenegadeSec-4B-GGUF:Q5_K_M
+
+# Near-lossless 8-bit (~4.48 GB)
 ollama run hf.co/dev101x/RenegadeSec-4B-GGUF:Q8_0
 ```
+
+| Quantization | File | Size | Recommended RAM / VRAM | Use Case |
+|---|---|---:|---:|---|
+| **`Q4_K_M`** | `RenegadeSec-4B-v1.0-Q4_K_M.gguf` | `2.74 GB` | `~4 GB` | Fastest local run on laptops & 4–8 GB GPUs (default recommended) |
+| **`Q5_K_M`** | `RenegadeSec-4B-v1.0-Q5_K_M.gguf` | `3.09 GB` | `~4.5 GB` | Higher precision with modest RAM footprint |
+| **`Q8_0`** | `RenegadeSec-4B-v1.0-Q8_0.gguf` | `4.48 GB` | `~6 GB` | Near-lossless fidelity matching `bf16` |
+
+> **Tip (`Qwen3.5` thinking mode):** RenegadeSec-4B v1.0 was trained and evaluated with non-thinking direct responses (`enable_thinking=False`). In `llama.cpp`, pass `--reasoning-budget 0` (or in Ollama, use `--think=false` / the included [`Modelfile`](./Modelfile)) for instant 1–3 sentence grounded replies.
 
 Or build locally with the included [`Modelfile`](./Modelfile):
 
@@ -162,6 +179,8 @@ We explicitly report the remaining imperfections observed during auditing:
 |---|---:|---|
 | `RenegadeSec-4B-v1.0-LoRA.zip` | `8,734,796` B | `a8b40a4889a43f8d0cf61b71abfa02f2f8fd2ed273808082cde847070fc542f3` |
 | `adapter_model.safetensors` | `9,443,592` B | `689a0211581fbb250bbb2b40e3f72b236c368b30a884c0f2902fde4354a29a65` |
+| `RenegadeSec-4B-v1.0-Q4_K_M.gguf` | `2,741,248,992` B | `d762964393e57a0a10aa745f668a0e986428d7c9962f5611828dc8ea36a8b785` |
+| `RenegadeSec-4B-v1.0-Q5_K_M.gguf` | `3,091,702,752` B | `e3493f04cd7b3867a01aed972630e3cd0a090be88faadd9b117f7f86290c5f07` |
 | `RenegadeSec-4B-v1.0-Q8_0.gguf` | `4,482,400,128` B | `f47c7c7ab88a5e272fabb04379903466441d7b6100aa137f4baa85e022e3cc0b` |
 
 ### Upstream Catalog Provenance
