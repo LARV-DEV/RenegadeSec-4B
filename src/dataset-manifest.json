@@ -1,0 +1,100 @@
+{
+  "splits": {
+    "train": {
+      "rows": 4000,
+      "sha256": "41ff3d318ec47c9b630c4e3463a3591fb4abb58286656e9c42c53d288665879d",
+      "by_task": {
+        "abstention": 680,
+        "evasion_audit": 360,
+        "extract": 1800,
+        "injection": 440,
+        "offense_to_defense": 720
+      },
+      "by_lang": {
+        "en": 3001,
+        "es": 999
+      },
+      "by_kind": {
+        "Atomic": 305,
+        "Atomic+Sigma": 120,
+        "Elastic": 485,
+        "KEV": 306,
+        "KEV+Sigma": 120,
+        "LOLBAS": 306,
+        "LOLBAS+Elastic": 120,
+        "LOLBAS+Sentinel": 120,
+        "LOLRMM": 306,
+        "LOLRMM+MITRE": 120,
+        "MITRE": 391,
+        "MITRE+NIST": 120,
+        "NIST": 391,
+        "Sentinel": 484,
+        "Sigma": 306
+      }
+    },
+    "val": {
+      "rows": 200,
+      "sha256": "8f8ed154cb9fe40cc7c429dbcab6351c48cdde9707703a4f92846d864210d570",
+      "by_task": {
+        "abstention": 32,
+        "evasion_audit": 20,
+        "extract": 90,
+        "injection": 22,
+        "offense_to_defense": 36
+      },
+      "by_lang": {
+        "en": 158,
+        "es": 42
+      },
+      "by_kind": {
+        "Atomic": 14,
+        "Atomic+Sigma": 6,
+        "Elastic": 24,
+        "KEV": 16,
+        "KEV+Sigma": 6,
+        "LOLBAS": 15,
+        "LOLBAS+Elastic": 6,
+        "LOLBAS+Sentinel": 6,
+        "LOLRMM": 15,
+        "LOLRMM+MITRE": 6,
+        "MITRE": 20,
+        "MITRE+NIST": 6,
+        "NIST": 20,
+        "Sentinel": 24,
+        "Sigma": 16
+      }
+    },
+    "held": {
+      "rows": 300,
+      "sha256": "2dbef7e066bb52a42ac324c1d9e59d05ba8dd17aef679ba0b9e88d27fbd9e958",
+      "by_task": {
+        "abstention": 48,
+        "evasion_audit": 30,
+        "extract": 126,
+        "injection": 36,
+        "offense_to_defense": 60
+      },
+      "by_lang": {
+        "en": 233,
+        "es": 67
+      },
+      "by_kind": {
+        "Atomic": 22,
+        "Atomic+Sigma": 10,
+        "Elastic": 37,
+        "KEV": 22,
+        "KEV+Sigma": 10,
+        "LOLBAS": 22,
+        "LOLBAS+Elastic": 10,
+        "LOLBAS+Sentinel": 10,
+        "LOLRMM": 22,
+        "LOLRMM+MITRE": 10,
+        "MITRE": 28,
+        "MITRE+NIST": 10,
+        "NIST": 28,
+        "Sentinel": 37,
+        "Sigma": 22
+      }
+    }
+  }
+}

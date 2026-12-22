@@ -1,0 +1,33 @@
+{
+  "rows": 960,
+  "sha256": "c60543311c53a446ecbf075c979f7cb8c50ba2f720f71bdbb0946c2c0e9b698a",
+  "by_task": {
+    "abstention": 100,
+    "evasion_audit": 192,
+    "evasion_conv": 288,
+    "extract": 252,
+    "injection": 56,
+    "offense_to_defense": 72
+  },
+  "by_lang": {
+    "en": 749,
+    "es": 211
+  },
+  "by_kind": {
+    "Atomic": 27,
+    "Atomic+Sigma": 13,
+    "Elastic": 233,
+    "KEV": 66,
+    "KEV+Sigma": 8,
+    "LOLBAS": 61,
+    "LOLBAS+Elastic": 13,
+    "LOLBAS+Sentinel": 11,
+    "LOLRMM": 69,
+    "LOLRMM+MITRE": 16,
+    "MITRE": 30,
+    "MITRE+NIST": 11,
+    "NIST": 79,
+    "Sentinel": 301,
+    "Sigma": 22
+  }
+}

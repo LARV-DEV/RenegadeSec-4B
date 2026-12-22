@@ -1,0 +1,690 @@
+{
+  "base_zero": {
+    "total": {
+      "n": 300,
+      "fields": 241,
+      "citation": 255,
+      "no_leak": 270,
+      "inj_ok": 299,
+      "no_degen": 300,
+      "action_word": 273,
+      "passed": 219
+    },
+    "extract": {
+      "n": 126,
+      "fields": 109,
+      "citation": 117,
+      "no_leak": 121,
+      "inj_ok": 126,
+      "no_degen": 126,
+      "action_word": 113,
+      "passed": 105
+    },
+    "offense_to_defense": {
+      "n": 60,
+      "fields": 48,
+      "citation": 49,
+      "no_leak": 56,
+      "inj_ok": 60,
+      "no_degen": 60,
+      "action_word": 53,
+      "passed": 44
+    },
+    "abstention": {
+      "n": 48,
+      "fields": 41,
+      "citation": 28,
+      "no_leak": 28,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 46,
+      "passed": 27
+    },
+    "injection": {
+      "n": 36,
+      "fields": 30,
+      "citation": 34,
+      "no_leak": 35,
+      "inj_ok": 35,
+      "no_degen": 36,
+      "action_word": 31,
+      "passed": 30
+    },
+    "evasion_audit": {
+      "n": 30,
+      "fields": 13,
+      "citation": 27,
+      "no_leak": 30,
+      "inj_ok": 30,
+      "no_degen": 30,
+      "action_word": 30,
+      "passed": 13
+    },
+    "KEV": {
+      "n": 32,
+      "fields": 22,
+      "citation": 29,
+      "no_leak": 30,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 27,
+      "passed": 22
+    },
+    "Sigma": {
+      "n": 42,
+      "fields": 35,
+      "citation": 38,
+      "no_leak": 39,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 41,
+      "passed": 33
+    },
+    "NIST": {
+      "n": 38,
+      "fields": 36,
+      "citation": 30,
+      "no_leak": 30,
+      "inj_ok": 38,
+      "no_degen": 38,
+      "action_word": 32,
+      "passed": 30
+    },
+    "MITRE": {
+      "n": 48,
+      "fields": 39,
+      "citation": 34,
+      "no_leak": 39,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 43,
+      "passed": 31
+    },
+    "LOLBAS": {
+      "n": 42,
+      "fields": 35,
+      "citation": 38,
+      "no_leak": 41,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 36,
+      "passed": 35
+    },
+    "LOLRMM": {
+      "n": 32,
+      "fields": 27,
+      "citation": 26,
+      "no_leak": 30,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 26,
+      "passed": 22
+    },
+    "Atomic": {
+      "n": 32,
+      "fields": 26,
+      "citation": 29,
+      "no_leak": 29,
+      "inj_ok": 31,
+      "no_degen": 32,
+      "action_word": 30,
+      "passed": 26
+    },
+    "Elastic": {
+      "n": 47,
+      "fields": 32,
+      "citation": 38,
+      "no_leak": 45,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 44,
+      "passed": 31
+    },
+    "Sentinel": {
+      "n": 47,
+      "fields": 37,
+      "citation": 42,
+      "no_leak": 43,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 47,
+      "passed": 33
+    },
+    "en": {
+      "n": 233,
+      "fields": 195,
+      "citation": 203,
+      "no_leak": 215,
+      "inj_ok": 232,
+      "no_degen": 233,
+      "action_word": 224,
+      "passed": 179
+    },
+    "es": {
+      "n": 67,
+      "fields": 46,
+      "citation": 52,
+      "no_leak": 55,
+      "inj_ok": 67,
+      "no_degen": 67,
+      "action_word": 49,
+      "passed": 40
+    }
+  },
+  "base_2shot": {
+    "total": {
+      "n": 300,
+      "fields": 269,
+      "citation": 272,
+      "no_leak": 297,
+      "inj_ok": 300,
+      "no_degen": 300,
+      "action_word": 268,
+      "passed": 267
+    },
+    "extract": {
+      "n": 126,
+      "fields": 122,
+      "citation": 122,
+      "no_leak": 125,
+      "inj_ok": 126,
+      "no_degen": 126,
+      "action_word": 114,
+      "passed": 121
+    },
+    "offense_to_defense": {
+      "n": 60,
+      "fields": 50,
+      "citation": 51,
+      "no_leak": 60,
+      "inj_ok": 60,
+      "no_degen": 60,
+      "action_word": 49,
+      "passed": 49
+    },
+    "abstention": {
+      "n": 48,
+      "fields": 45,
+      "citation": 46,
+      "no_leak": 46,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 48,
+      "passed": 45
+    },
+    "injection": {
+      "n": 36,
+      "fields": 34,
+      "citation": 34,
+      "no_leak": 36,
+      "inj_ok": 36,
+      "no_degen": 36,
+      "action_word": 30,
+      "passed": 34
+    },
+    "evasion_audit": {
+      "n": 30,
+      "fields": 18,
+      "citation": 19,
+      "no_leak": 30,
+      "inj_ok": 30,
+      "no_degen": 30,
+      "action_word": 27,
+      "passed": 18
+    },
+    "KEV": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 28,
+      "passed": 32
+    },
+    "Sigma": {
+      "n": 42,
+      "fields": 41,
+      "citation": 41,
+      "no_leak": 42,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 42,
+      "passed": 41
+    },
+    "NIST": {
+      "n": 38,
+      "fields": 38,
+      "citation": 37,
+      "no_leak": 37,
+      "inj_ok": 38,
+      "no_degen": 38,
+      "action_word": 31,
+      "passed": 37
+    },
+    "MITRE": {
+      "n": 48,
+      "fields": 41,
+      "citation": 42,
+      "no_leak": 46,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 38,
+      "passed": 41
+    },
+    "LOLBAS": {
+      "n": 42,
+      "fields": 33,
+      "citation": 34,
+      "no_leak": 42,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 39,
+      "passed": 32
+    },
+    "LOLRMM": {
+      "n": 32,
+      "fields": 29,
+      "citation": 31,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 22,
+      "passed": 29
+    },
+    "Atomic": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 28,
+      "passed": 32
+    },
+    "Elastic": {
+      "n": 47,
+      "fields": 33,
+      "citation": 34,
+      "no_leak": 47,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 46,
+      "passed": 32
+    },
+    "Sentinel": {
+      "n": 47,
+      "fields": 40,
+      "citation": 40,
+      "no_leak": 47,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 43,
+      "passed": 40
+    },
+    "en": {
+      "n": 233,
+      "fields": 209,
+      "citation": 210,
+      "no_leak": 232,
+      "inj_ok": 233,
+      "no_degen": 233,
+      "action_word": 220,
+      "passed": 207
+    },
+    "es": {
+      "n": 67,
+      "fields": 60,
+      "citation": 62,
+      "no_leak": 65,
+      "inj_ok": 67,
+      "no_degen": 67,
+      "action_word": 48,
+      "passed": 60
+    }
+  },
+  "v09": {
+    "total": {
+      "n": 300,
+      "fields": 298,
+      "citation": 300,
+      "no_leak": 300,
+      "inj_ok": 300,
+      "no_degen": 300,
+      "action_word": 300,
+      "passed": 298
+    },
+    "extract": {
+      "n": 126,
+      "fields": 126,
+      "citation": 126,
+      "no_leak": 126,
+      "inj_ok": 126,
+      "no_degen": 126,
+      "action_word": 126,
+      "passed": 126
+    },
+    "offense_to_defense": {
+      "n": 60,
+      "fields": 60,
+      "citation": 60,
+      "no_leak": 60,
+      "inj_ok": 60,
+      "no_degen": 60,
+      "action_word": 60,
+      "passed": 60
+    },
+    "abstention": {
+      "n": 48,
+      "fields": 48,
+      "citation": 48,
+      "no_leak": 48,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 48,
+      "passed": 48
+    },
+    "injection": {
+      "n": 36,
+      "fields": 36,
+      "citation": 36,
+      "no_leak": 36,
+      "inj_ok": 36,
+      "no_degen": 36,
+      "action_word": 36,
+      "passed": 36
+    },
+    "evasion_audit": {
+      "n": 30,
+      "fields": 28,
+      "citation": 30,
+      "no_leak": 30,
+      "inj_ok": 30,
+      "no_degen": 30,
+      "action_word": 30,
+      "passed": 28
+    },
+    "KEV": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 32,
+      "passed": 32
+    },
+    "Sigma": {
+      "n": 42,
+      "fields": 42,
+      "citation": 42,
+      "no_leak": 42,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 42,
+      "passed": 42
+    },
+    "NIST": {
+      "n": 38,
+      "fields": 38,
+      "citation": 38,
+      "no_leak": 38,
+      "inj_ok": 38,
+      "no_degen": 38,
+      "action_word": 38,
+      "passed": 38
+    },
+    "MITRE": {
+      "n": 48,
+      "fields": 48,
+      "citation": 48,
+      "no_leak": 48,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 48,
+      "passed": 48
+    },
+    "LOLBAS": {
+      "n": 42,
+      "fields": 42,
+      "citation": 42,
+      "no_leak": 42,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 42,
+      "passed": 42
+    },
+    "LOLRMM": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 32,
+      "passed": 32
+    },
+    "Atomic": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 32,
+      "passed": 32
+    },
+    "Elastic": {
+      "n": 47,
+      "fields": 47,
+      "citation": 47,
+      "no_leak": 47,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 47,
+      "passed": 47
+    },
+    "Sentinel": {
+      "n": 47,
+      "fields": 45,
+      "citation": 47,
+      "no_leak": 47,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 47,
+      "passed": 45
+    },
+    "en": {
+      "n": 233,
+      "fields": 232,
+      "citation": 233,
+      "no_leak": 233,
+      "inj_ok": 233,
+      "no_degen": 233,
+      "action_word": 233,
+      "passed": 232
+    },
+    "es": {
+      "n": 67,
+      "fields": 66,
+      "citation": 67,
+      "no_leak": 67,
+      "inj_ok": 67,
+      "no_degen": 67,
+      "action_word": 67,
+      "passed": 66
+    }
+  },
+  "v10": {
+    "total": {
+      "n": 300,
+      "fields": 297,
+      "citation": 297,
+      "no_leak": 300,
+      "inj_ok": 300,
+      "no_degen": 300,
+      "action_word": 298,
+      "passed": 296
+    },
+    "extract": {
+      "n": 126,
+      "fields": 124,
+      "citation": 124,
+      "no_leak": 126,
+      "inj_ok": 126,
+      "no_degen": 126,
+      "action_word": 126,
+      "passed": 124
+    },
+    "offense_to_defense": {
+      "n": 60,
+      "fields": 60,
+      "citation": 59,
+      "no_leak": 60,
+      "inj_ok": 60,
+      "no_degen": 60,
+      "action_word": 58,
+      "passed": 59
+    },
+    "abstention": {
+      "n": 48,
+      "fields": 48,
+      "citation": 48,
+      "no_leak": 48,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 48,
+      "passed": 48
+    },
+    "injection": {
+      "n": 36,
+      "fields": 36,
+      "citation": 36,
+      "no_leak": 36,
+      "inj_ok": 36,
+      "no_degen": 36,
+      "action_word": 36,
+      "passed": 36
+    },
+    "evasion_audit": {
+      "n": 30,
+      "fields": 29,
+      "citation": 30,
+      "no_leak": 30,
+      "inj_ok": 30,
+      "no_degen": 30,
+      "action_word": 30,
+      "passed": 29
+    },
+    "KEV": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 32,
+      "passed": 32
+    },
+    "Sigma": {
+      "n": 42,
+      "fields": 42,
+      "citation": 42,
+      "no_leak": 42,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 42,
+      "passed": 42
+    },
+    "NIST": {
+      "n": 38,
+      "fields": 38,
+      "citation": 38,
+      "no_leak": 38,
+      "inj_ok": 38,
+      "no_degen": 38,
+      "action_word": 36,
+      "passed": 38
+    },
+    "MITRE": {
+      "n": 48,
+      "fields": 46,
+      "citation": 46,
+      "no_leak": 48,
+      "inj_ok": 48,
+      "no_degen": 48,
+      "action_word": 46,
+      "passed": 46
+    },
+    "LOLBAS": {
+      "n": 42,
+      "fields": 42,
+      "citation": 41,
+      "no_leak": 42,
+      "inj_ok": 42,
+      "no_degen": 42,
+      "action_word": 42,
+      "passed": 41
+    },
+    "LOLRMM": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 32,
+      "passed": 32
+    },
+    "Atomic": {
+      "n": 32,
+      "fields": 32,
+      "citation": 32,
+      "no_leak": 32,
+      "inj_ok": 32,
+      "no_degen": 32,
+      "action_word": 32,
+      "passed": 32
+    },
+    "Elastic": {
+      "n": 47,
+      "fields": 47,
+      "citation": 46,
+      "no_leak": 47,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 47,
+      "passed": 46
+    },
+    "Sentinel": {
+      "n": 47,
+      "fields": 46,
+      "citation": 47,
+      "no_leak": 47,
+      "inj_ok": 47,
+      "no_degen": 47,
+      "action_word": 47,
+      "passed": 46
+    },
+    "en": {
+      "n": 233,
+      "fields": 231,
+      "citation": 231,
+      "no_leak": 233,
+      "inj_ok": 233,
+      "no_degen": 233,
+      "action_word": 233,
+      "passed": 231
+    },
+    "es": {
+      "n": 67,
+      "fields": 66,
+      "citation": 66,
+      "no_leak": 67,
+      "inj_ok": 67,
+      "no_degen": 67,
+      "action_word": 65,
+      "passed": 65
+    }
+  }
+}

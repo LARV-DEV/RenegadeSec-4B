@@ -1,0 +1,59 @@
+{
+  "model_name": "renegadecrew/RenegadeSec-4B",
+  "version": "v1.0",
+  "base_model": "Qwen/Qwen3.5-4B",
+  "base_revision": "851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a",
+  "stage1_steps": 250,
+  "stage2_steps": 60,
+  "stage2_examples": 960,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "target_layers": [
+    11,
+    15,
+    19,
+    23,
+    27,
+    31
+  ],
+  "trainable_params": 2359296,
+  "lora_matrices": 48,
+  "final_val_loss": 0.0664,
+  "history": [
+    {
+      "step": 0,
+      "train_loss": null,
+      "val_loss": 0.0177,
+      "lr": 0.0
+    },
+    {
+      "step": 15,
+      "train_loss": 0.7222,
+      "val_loss": 0.068,
+      "lr": 2.86e-05,
+      "elapsed_s": 337.8
+    },
+    {
+      "step": 30,
+      "train_loss": 0.4337,
+      "val_loss": 0.0738,
+      "lr": 1.96e-05,
+      "elapsed_s": 675.7
+    },
+    {
+      "step": 45,
+      "train_loss": 0.2734,
+      "val_loss": 0.0681,
+      "lr": 8.4e-06,
+      "elapsed_s": 1011.9
+    },
+    {
+      "step": 60,
+      "train_loss": 0.2482,
+      "val_loss": 0.0664,
+      "lr": 3e-06,
+      "elapsed_s": 1352.9
+    }
+  ]
+}

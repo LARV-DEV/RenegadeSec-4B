@@ -1,0 +1,40 @@
+{
+  "lolbas": {
+    "repo": "LOLBAS-Project/LOLBAS",
+    "branch": "master",
+    "commit": "16bf05020c6fb93d37c8fce085508c7eb677c25f",
+    "files": 254,
+    "bytes": 485750
+  },
+  "lolrmm": {
+    "repo": "magicsword-io/LOLRMM",
+    "branch": "main",
+    "commit": "080b33950dfcbb52fcbcc107d3db60cd392326f0",
+    "files": 358,
+    "bytes": 1789951
+  },
+  "atomic": {
+    "repo": "redcanaryco/atomic-red-team",
+    "branch": "master",
+    "commit": "a0e3f9bc69fed2fd711bd1f1aa87a40c33482fe6",
+    "files": 353,
+    "bytes": 2448141,
+    "elapsed_s": 8.3
+  },
+  "elastic": {
+    "repo": "elastic/detection-rules",
+    "branch": "main",
+    "commit": "567da1705f60e842c385567c99ecada8165b5aeb",
+    "files": 500,
+    "bytes": 4629969,
+    "elapsed_s": 10.7
+  },
+  "sentinel": {
+    "repo": "Azure/Azure-Sentinel",
+    "branch": "master",
+    "commit": "6f27e9bffcf9d5894bbe49d2135c16b1d0eea6b6",
+    "files": 400,
+    "bytes": 609265,
+    "elapsed_s": 11.6
+  }
+}

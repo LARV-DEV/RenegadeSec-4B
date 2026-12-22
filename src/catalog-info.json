@@ -1,0 +1,16 @@
+{
+  "total": 8467,
+  "by_kind": {
+    "Atomic": 353,
+    "Elastic": 500,
+    "KEV": 1861,
+    "LOLBAS": 254,
+    "LOLRMM": 335,
+    "MITRE": 747,
+    "NIST": 970,
+    "Sentinel": 284,
+    "Sigma": 3163
+  },
+  "catalog_gz_bytes": 654277,
+  "catalog_sha256": "509c8a066827468fec74d70a4fa4185b73378bd08c9a765eb3019cc4ffe87908"
+}

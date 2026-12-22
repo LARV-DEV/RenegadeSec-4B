@@ -1,0 +1,9 @@
+{
+  "model_name": "renegadecrew/RenegadeSec-4B",
+  "version": "v1.0",
+  "zip_bytes": 8734796,
+  "zip_sha256": "a8b40a4889a43f8d0cf61b71abfa02f2f8fd2ed273808082cde847070fc542f3",
+  "weights_sha256": "689a0211581fbb250bbb2b40e3f72b236c368b30a884c0f2902fde4354a29a65",
+  "tensors_verified": 48,
+  "exact_bit_match": true
+}
