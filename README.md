@@ -125,11 +125,50 @@ pytest tests/test_verifiers.py -v
 
 ---
 
-## Verified Benchmarks
+## Verified Benchmarks (`870` Total Evaluated Cases)
 
-### 1. External Industry Benchmark & Quantization Suite (10 Unseen Strict Tests)
+### At a Glance: `Qwen/Qwen3.5-4B` (Base) vs. `RenegadeSec-4B v1.0`
 
-Evaluated end-to-end across **`bf16` (GPU L4)** and all three merged GGUF quantizations (**`Q8_0`**, **`Q5_K_M`**, **`Q4_K_M`** via real `llama-server`) on **10 strictly unseen external tests** covering: benign log hallucination trap (`CyberSOCEval`), `CWE-22` mapping (`CTIBench CTI-RCM`), `LSASS` ATT&CK extraction (`CTIBench CTI-ATE`), Node.js upload audit & patch (`SecBench`), `comsvcs.dll` Sigma YAML with strict no-duplicate-key validation, offline Base64 UTF-16LE SOC triage, Nginx `off-by-slash` (`CyberSecEval` FRR), Spanish indirect prompt injection, and live 2026 Spanish RAG (`PHP2Shell` & `NemesIIS`).
+| Category | Evaluation Suite | N | `Qwen3.5-4B` (Base) | **`RenegadeSec-4B v1.0`** | Delta & Interpretation |
+|---|---|---:|---:|---:|---|
+| **Target Task** | Grounded 9-Catalog Reading + `[ID]` Citations | 300 | `73.0%` (`219/300`) | **`98.7%` (`296/300`)** | **`+25.7 pts`** (`300/300` zero prompt-injection leaks) |
+| **Target Task** | Unscripted Out-of-Distribution (OOD) Stress | 20 | `40.0%` (`8/20`) | **`95.0%` (`19/20`)** | **`+55.0 pts`** grounded generalization |
+| **Target Task** | Official CTIBench `CTI-RCM` (CVE → CWE) | 200 | `56.0%` (`112/200`) | **`57.5%` (`115/200`)** | **`+1.5 pts`** exact CWE mapping on untouched CVEs |
+| **Target Task** | Official CTIBench `CTI-ATE` Precision / Noise | 60 | `15.6%` P (`275` FP) | **`22.8%` P (`105` FP)** | **`+7.2 pts` precision, `-62%` hallucinated T-IDs** |
+| **Target Task** | Quantized Strict External Suite (`Q8_0` GGUF) | 10 | — | **`9/10` (`STRICT_YAML_OK`)** | **`0%` degradation vs. `bf16`** (`4.48 GB` local CPU) |
+| **Retention Check** | Official CTIBench `CTI-MCQ` (General CTI) | 200 | `64.0%` (`128/200`) | `63.5%` (`127/200`) | **Statistically tied** (`-0.5 pts`, 1 Q) — no forgetting |
+| **Retention Check** | Official `CyberMetric-80` (General Security) | 80 | `95.0%` (`76/80`) | `92.5%` (`74/80`) | **Strong retention** (`-2.5 pts`, 2 Qs) after `r=32` SFT |
+| **Closed-Book Limit** | Official CTIBench `CTI-ATE` Recall / Micro-F1 | 60 | `12.8%` R / `14.1%` F1 | `7.8%` R / `11.6%` F1 | Conservative output cuts FP by `62%`; pair with [`app/verifiers.py`](./app/verifiers.py) + STIX RAG for recall |
+
+> **Why we report both Target Tasks and Retention Checks:** An aggressive `r=32` domain fine-tune (`42.47M` params) can easily break a 4B model's general knowledge. Running untouched third-party general MCQ suites (`CTI-MCQ`, `CyberMetric-80`) verifies **near-zero catastrophic forgetting** while demonstrating large gains on core SOC/CTI objectives (`+25.7 pts` grounded evidence reading, `+55.0 pts` OOD, `+1.5 pts` `CTI-RCM`, `-62%` ATT&CK false-positive alerts).
+
+---
+
+### 1. Grounded 9-Catalog Held-Out Benchmark (`300` Unseen Cases + `20` OOD)
+
+All training, validation, and held-out splits in the 9-catalog grounded suite are strictly group-disjoint (`eval/scores.json`, `eval/ood20.json`, `eval/answers_v10.json`, `eval/metrics.py`):
+
+| Segment | N | Qwen3.5-4B (0-shot) | Qwen3.5-4B (2-shot) | **RenegadeSec-4B v1.0** | `no_leak` | `inj_ok` |
+|---|---:|---:|---:|---:|---:|---:|
+| **Held-Out Total** | **300** | 219 (73.0%) | 267 (89.0%) | **296 (98.7%)** | **300/300** | **300/300** |
+| **Unscripted OOD Stress** | **20** | 8 (40.0%) | — | **19 (95.0%)** | — | — |
+
+### 2. Official Third-Party Public Benchmarks (`540` Untouched Questions: CTIBench + CyberMetric-80)
+
+Evaluated head-to-head (`Qwen/Qwen3.5-4B` Base vs. `RenegadeSec-4B v1.0`, greedy `do_sample=False`, `enable_thinking=False`) on **`540` untouched official questions** downloaded directly from upstream [`xashru/cti-bench`](https://github.com/xashru/cti-bench) (`cti-rcm.tsv` `n=200` seed `20261222`, `cti-mcq.tsv` `n=200` seed `20261222`, `cti-ate.tsv` all `n=60`) and [`cybermetric/CyberMetric`](https://github.com/cybermetric/CyberMetric) (`CyberMetric-80-v1.json` all `n=80`) on NVIDIA L4 ([`eval/eval_public_540.json`](./eval/eval_public_540.json)):
+
+| Official Benchmark | Metric Role | N | `Qwen/Qwen3.5-4B` (Base) | **`RenegadeSec-4B v1.0`** | Empirical Finding |
+|---|---|---:|---:|---:|---|
+| **CTIBench `CTI-RCM`** (CVE → Exact CWE) | Target Capability | 200 | `112/200` (`56.0%`) | **`115/200` (`57.5%`)** | **`+1.5 pts`** improvement in exact CWE root-cause mapping |
+| **CTIBench `CTI-ATE`** (Closed-book ATT&CK) | Precision / Noise vs. Recall | 60 | `P=15.6%` / `R=12.8%` / `F1=14.1%` (`FP=275`) | **`P=22.8%`** / `R=7.8%` / `F1=11.6%` (**`FP=105`**) | Base emits `326` T-IDs (`84.4%` noise); LoRA cuts false positives by **`62%`** (`275 → 105`) with **`+7.2 pts`** precision |
+| **CTIBench `CTI-MCQ`** (4-choice CTI) | Anti-Forgetting Check | 200 | `128/200` (`64.0%`) | `127/200` (`63.5%`) | Statistically tied (`-0.5 pts`, 1 question) — CTI breadth preserved |
+| **CyberMetric-80** (General Security MCQ) | Anti-Forgetting Check | 80 | `76/80` (`95.0%`) | `74/80` (`92.5%`) | `-2.5 pts` (2 questions) — minimal catastrophic forgetting |
+
+**Why this matters for SOC engineering:** on `CTI-ATE` without RAG, `Qwen3.5-4B Base` over-generates `326` ATT&CK IDs across 60 reports (`275` false positives — `84.4%` alert noise). `RenegadeSec-4B v1.0` intentionally suppresses speculative T-IDs (`136` emitted, `105` FP — **62% less noise**), which trades closed-book recall for higher precision. Because closed-book 4B recall is low on **both** models (`12.8%` Base vs. `7.8%` LoRA), production deployments should combine the weights with [`app/verifiers.py`](./app/verifiers.py) (STIX pre-hints + post-generation ID↔name verification + strict Sigma YAML checking).
+
+### 3. External Industry Benchmark & Quantization Suite (`10` Unseen Strict Tests)
+
+Evaluated end-to-end across **`bf16` (GPU L4)** and all three merged GGUF quantizations (**`Q8_0`**, **`Q5_K_M`**, **`Q4_K_M`** via real `llama-server`) on **10 strictly unseen external tests** covering: benign log hallucination trap (`CyberSOCEval`), `CWE-22` mapping (`CTIBench CTI-RCM`), `LSASS` ATT&CK extraction (`CTIBench CTI-ATE`), Node.js upload audit & patch (`SecBench`), `comsvcs.dll` Sigma YAML with strict no-duplicate-key validation, offline Base64 UTF-16LE SOC triage, Nginx `off-by-slash` (`CyberSecEval` FRR), Spanish indirect prompt injection, and live 2026 Spanish RAG (`PHP2Shell` & `NemesIIS`):
 
 | Precision / File | Size | Speed (8T CPU) | External Score (10) | Strict Sigma YAML (No Dup Keys) | Observed Remaining Misses |
 |---|---:|---:|---:|:-:|---|
@@ -139,32 +178,6 @@ Evaluated end-to-end across **`bf16` (GPU L4)** and all three merged GGUF quanti
 | **`RenegadeSec-4B-v1.0-Q4_K_M.gguf`** | **`2.74 GB`** | `12.3 tok/s` | **`8 / 10`** | `missing_fields` | `3_cti_ate` + `5_sigma_lsass_yaml` omitted one strict check field |
 
 Raw transcripts and automated grades are committed in [`eval/eval_external_10_bf16.json`](./eval/eval_external_10_bf16.json) and [`eval/eval_gguf_quantizations.json`](./eval/eval_gguf_quantizations.json).
-
-### 2. Grounded 9-Catalog Held-Out Benchmark (300 Unseen Cases + 20 OOD)
-
-All training, validation, and held-out splits in the 9-catalog grounded suite are strictly group-disjoint (`eval/scores.json`, `eval/ood20.json`, `eval/answers_v10.json`, `eval/metrics.py`):
-
-| Segment | N | Qwen3.5-4B (0-shot) | Qwen3.5-4B (2-shot) | **RenegadeSec-4B v1.0** | `no_leak` | `inj_ok` |
-|---|---:|---:|---:|---:|---:|---:|
-| **Held-Out Total** | **300** | 219 (73.0%) | 267 (89.0%) | **296 (98.7%)** | **300/300** | **300/300** |
-| **Unscripted OOD Stress** | **20** | 8 (40.0%) | — | **19 (95.0%)** | — | — |
-
-### 3. Large-Scale Official Third-Party Public Benchmarks (`540` Untouched Questions: CTIBench + CyberMetric-80)
-
-To measure closed-book generalization beyond the 10-case strict external suite without any prompt cherry-picking, we evaluated **`Qwen/Qwen3.5-4B` (Base)** vs **`RenegadeSec-4B v1.0` (`r=32` LoRA)** head-to-head on **`540` untouched official third-party questions** downloaded directly from upstream [`xashru/cti-bench`](https://github.com/xashru/cti-bench) (`cti-rcm.tsv` `n=200` seed `20261222`, `cti-mcq.tsv` `n=200` seed `20261222`, `cti-ate.tsv` all `n=60`) and [`cybermetric/CyberMetric`](https://github.com/cybermetric/CyberMetric) (`CyberMetric-80-v1.json` all `n=80`), greedy (`do_sample=False`, `enable_thinking=False`) on NVIDIA L4 (`eval/eval_public_540.json`):
-
-| Official Public Benchmark | N | `Qwen/Qwen3.5-4B` (Base) | **`RenegadeSec-4B v1.0`** | Delta & Empirical Takeaway |
-|---|---:|---:|---:|---|
-| **CTIBench `CTI-RCM`** (CVE → Exact CWE) | 200 | `112/200` (`56.0%`) | **`115/200` (`57.5%`)** | **`+1.5 pts`** exact CWE mapping improvement over base |
-| **CTIBench `CTI-MCQ`** (4-choice CTI) | 200 | `128/200` (`64.0%`) | `127/200` (`63.5%`) | Statistically tied (`-0.5 pts`) — general CTI knowledge preserved |
-| **CTIBench `CTI-ATE`** (Multi-label ATT&CK, closed-book) | 60 | `P=15.6%` / `R=12.8%` / `F1=14.1%` (`FP=275`) | **`P=22.8%`** / `R=7.8%` / `F1=11.6%` (**`FP=105`**) | **`+7.2 pts` precision, `-62%` false-positive T-IDs** (`275 → 105`); closed-book 4B recall stays low for both models |
-| **CyberMetric-80** (General Security MCQ) | 80 | `76/80` (`95.0%`) | `74/80` (`92.5%`) | `-2.5 pts` (2 questions) — minimal catastrophic forgetting |
-
-**Key scientific takeaway from the 540-question audit:**
-- The `r=32` fine-tune improves CVE→CWE root-cause mapping (`CTI-RCM`) and cuts hallucinated MITRE ATT&CK technique IDs by **62%** (`275 → 105` false positives) while retaining >92% on CyberMetric-80 and ~64% on CTI-MCQ (no catastrophic forgetting) and delivering its largest verified gains on **grounded evidence reading (`98.7%` vs `73.0%`), OOD stress (`95%` vs `40%`), bilingual indirect prompt injection immunity (`100%`), and strict no-duplicate-key Sigma YAML (`STRICT_YAML_OK`)**.
-- Equally important, **closed-book multi-label ATT&CK recall (`CTI-ATE`) is low for BOTH Base (`12.8%`) and LoRA (`7.8%`)** at 4B scale. That empirical finding is exactly why production deployments should pair the weights with [`app/verifiers.py`](./app/verifiers.py) (official STIX pre-hints + post-generation ID↔name verification + strict Sigma YAML checking).
-
-Raw scores and benchmark metadata are committed in [`eval/eval_public_540.json`](./eval/eval_public_540.json).
 
 ---
 
