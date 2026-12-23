@@ -1,21 +1,12 @@
 #!/usr/bin/env python3
 """
-RenegadeSec-4B v1.0 — Live 2026 Auto-RAG + Offline Safe Base64 UTF-16LE Decoder Chat App
+RenegadeSec-4B v1.0 — Live 2026 Auto-RAG + Deterministic STIX/Sigma Verifier + Offline Base64 Decoder Chat App
 Built by RenegadeCrew (https://github.com/renegadecrew/RenegadeSec-4B)
-
-Features:
-- Loads Qwen/Qwen3.5-4B (bfloat16/float16) + dev101x/RenegadeSec-4B LoRA adapter (r=32)
-- Pulls live CISA KEV catalog + optional local Nuclei/LOLBAS/MITRE ATT&CK records
-- Surgical Auto-RAG: resolves exact CVE IDs & fuzzy named vulnerabilities (e.g. ph2shell -> PHP2Shell)
-  without hijacking Sigma authoring, MITRE extraction, CWE mapping, or code review prompts
-- Deterministic Anti-Hallucination Gate: abstains cleanly when a CVE/codename has 0 verified matches
-- Safe Deterministic Offline Decoder for PowerShell -EncodedCommand (UTF-16LE / UTF-8) without executing
-- Built-in Base Qwen3.5-4B vs RenegadeSec-4B v1.0 side-by-side comparator
 """
 
-import base64
 import difflib
 import json
+import pathlib
 import re
 import threading
 import time
@@ -26,8 +17,17 @@ import torch
 from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
+from verifiers import (
+    load_attack_stix_map,
+    safe_decode_ps_enc,
+    suggest_attack_candidates,
+    validate_sigma_yaml_blocks,
+    verify_and_annotate_attack_ids,
+)
+
 BASE_ID = "Qwen/Qwen3.5-4B"
 ADAPTER_ID = "dev101x/RenegadeSec-4B"
+CACHE_DIR = pathlib.Path.home() / ".cache" / "renegadesec"
 
 SYSTEM_PRO = (
     "You are RenegadeSec-4B v1.0, an up-to-date (through Dec 2026), precise cybersecurity, CTI, Detection Engineering, "
@@ -54,13 +54,13 @@ CITE_RE = re.compile(
     r"ART-T\d{4}(?:\.\d{3})?|ELK-[A-Z0-9]{10}|SNT-[A-Z0-9]{10}|T\d{4}(?:\.\d{3})?|M\d{4}|[A-Z]{2}-\d+(?:\(\d+\))?))\]",
     re.I,
 )
-PS_ENC_RE = re.compile(r"(?:-enc(?:odedcommand)?|-e)\s+['\"]?([A-Za-z0-9+/=]{12,})['\"]?", re.I)
 CODENAME_TRAP_RE = re.compile(r"\b([a-z0-9]+(?:2shell|2root|bleed\d*|nightmare\w*|shell\d+|ghost\w*|nemesiis|sshhole))\b", re.I)
 TASK_NO_HIJACK_RE = re.compile(
     r"(regla\s+sigma|sigma\s+rule|write\s+a\s+.*sigma|escribe\s+una\s+regla|extrae\s+los\s+ids?\s+.*mitre|"
     r"extract\s+.*mitre|mapea\s+.*cwe|map\s+.*cwe|audita\s+este\s+c[oó]digo|audit\s+this\s+code|decodif|-enc\b|-encodedcommand|```)",
     re.I,
 )
+ATTACK_TASK_RE = re.compile(r"(mitre|att&ck|attack|t[aá]ctica|t[eé]cnica|subt[eé]cnica|sigma|lsass|kerberoast|dcsync)", re.I)
 
 FLAGSHIP = [
     ("CVE-2026-109618", ["php2shell", "ph2shell", "CVE-2026-109618", "CVE-2026-109619"],
@@ -78,32 +78,6 @@ FLAGSHIP = [
     ("CVE-2026-123158", ["sshhole", "CVE-2026-123158"],
      "- [CVE-2026-123158] SSHole | Critical OpenSSH/musl password auth bypass on Alpine Linux (CISA KEV). Patch openssh/musl and set PasswordAuthentication no."),
 ]
-
-
-def safe_decode_ps_enc(text: str):
-    hits = []
-    for m in PS_ENC_RE.finditer(text):
-        b64 = m.group(1)
-        pad = "=" * ((4 - len(b64) % 4) % 4)
-        try:
-            raw = base64.b64decode(b64 + pad, validate=False)
-            dec = None
-            if len(raw) >= 2 and len(raw) % 2 == 0:
-                try:
-                    cand = raw.decode("utf-16le")
-                    if sum(c.isprintable() or c in "\r\n\t" for c in cand) / max(1, len(cand)) > 0.85:
-                        dec = ("UTF-16LE", cand)
-                except Exception:
-                    pass
-            if dec is None:
-                cand = raw.decode("utf-8", errors="ignore")
-                if cand and sum(c.isprintable() or c in "\r\n\t" for c in cand) / max(1, len(cand)) > 0.85:
-                    dec = ("UTF-8", cand)
-            if dec:
-                hits.append((b64[:24], dec[0], dec[1]))
-        except Exception:
-            pass
-    return hits
 
 
 def load_live_kev():
@@ -133,6 +107,8 @@ def load_live_kev():
 
 def main():
     rag_docs = load_live_kev()
+    attack_map = load_attack_stix_map(CACHE_DIR / "enterprise-attack.json", fetch_online=True)
+
     by_exact_id, named = {}, {}
     for idx, d in enumerate(rag_docs):
         by_exact_id.setdefault(d["id"].upper(), []).append(idx)
@@ -180,7 +156,7 @@ def main():
             return [], "missing_id"
         return [], "pro_task"
 
-    def gen(msgs, use_adapter=True, max_new=300, temp=0.0):
+    def gen(msgs, use_adapter=True, max_new=320, temp=0.0):
         prompt = tok.apply_chat_template(msgs, tokenize=False, add_generation_prompt=True, enable_thinking=False)
         kw = {"max_new_tokens": int(max_new), "repetition_penalty": 1.05}
         if float(temp) > 0.01:
@@ -206,15 +182,24 @@ def main():
         use_ad = model_choice.startswith("RenegadeSec")
         strict = mode_choice.startswith("Strict")
         manual_records = (manual_records or "").strip()
+
         decoded = safe_decode_ps_enc(user_msg)
         tnote = ("\n\n[Offline safe decoder — NOT executed]:\n" + "\n".join(f"- {e}: `{d}`" for _, e, d in decoded)) if decoded else ""
+
+        # Deterministic ATT&CK STIX pre-enrichment for ATT&CK / Sigma prompts (eliminates sibling sub-ID confusion!)
+        att_hint = ""
+        if auto_rag and not strict and ATTACK_TASK_RE.search(user_msg):
+            cands = suggest_attack_candidates(user_msg, attack_map)
+            if cands:
+                att_hint = "\n\n[Verified MITRE ATT&CK STIX reference IDs]:\n" + "\n".join(cands)
+
         retrieved = ""
         if strict:
             recs = manual_records or ("\n".join(retrieve(user_msg)[0]) if auto_rag else "")
             retrieved = "" if manual_records else recs
             ans, dt = gen([{"role": "system", "content": SYSTEM_STRICT}, {"role": "user", "content": f"{user_msg}{tnote}\n\nRecords:\n{recs or '(none supplied)'}"}], use_ad, max_tok, temp)
         elif manual_records:
-            ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}\n\nRecords:\n{manual_records}"}], use_ad, max_tok, temp)
+            ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}{att_hint}\n\nRecords:\n{manual_records}"}], use_ad, max_tok, temp)
         elif auto_rag:
             hits, route = retrieve(user_msg)
             if route == "missing_id":
@@ -222,24 +207,35 @@ def main():
                 dt = 0.0
             elif route == "grounded_hit":
                 retrieved = "\n".join(hits)
-                ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}\n\nRecords:\n{retrieved}"}], use_ad, max_tok, temp)
+                ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}{att_hint}\n\nRecords:\n{retrieved}"}], use_ad, max_tok, temp)
             else:
-                ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}"}], use_ad, max_tok, temp)
+                ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}{att_hint}"}], use_ad, max_tok, temp)
         else:
             ans, dt = gen([{"role": "system", "content": SYSTEM_PRO}, {"role": "user", "content": f"{user_msg}{tnote}"}], use_ad, max_tok, temp)
 
-        disp = ans
+        # Post-generation deterministic STIX ID & Strict Sigma YAML verification!
+        ans_verified, att_warns = verify_and_annotate_attack_ids(ans, user_msg, attack_map)
+        yaml_checks = validate_sigma_yaml_blocks(ans_verified)
+        yaml_badge = ""
+        if yaml_checks:
+            yaml_badge = " | Sigma YAML: " + ", ".join("VALID" if ok else f"WARN({msg})" for ok, msg in yaml_checks)
+        stix_badge = f" | STIX check: {'OK' if not att_warns else 'CORRECTED(' + '; '.join(att_warns) + ')'}"
+
+        disp = ans_verified
         if decoded:
             disp = "**Offline safe decoder (not executed):**\n" + "\n".join(f"- `{e}`: `{d}`" for _, e, d in decoded) + "\n\n" + disp
         if retrieved:
             disp += f"\n\n---\n*Retrieved live evidence:*\n```text\n{retrieved}\n```"
         history.append({"role": "user", "content": user_msg})
         history.append({"role": "assistant", "content": disp})
-        cites = sorted(set(CITE_RE.findall(ans)))
-        return "", history, f"Time: {dt:.2f}s | Citations: {cites or 'none'}"
+        cites = sorted(set(CITE_RE.findall(ans_verified)))
+        return "", history, f"Time: {dt:.2f}s | Citations: {cites or 'none'}{stix_badge}{yaml_badge}"
 
-    with gr.Blocks(title="RenegadeSec-4B v1.0 — Live 2026 Chat") as demo:
-        gr.Markdown(f"# RenegadeSec-4B v1.0 — CTI, Detection Engineering & AppSec Chat\nLoaded `{ADAPTER_ID}` + `{len(rag_docs)}` live official records.")
+    with gr.Blocks(title="RenegadeSec-4B v1.0 — Live 2026 Chat + STIX Verifier") as demo:
+        gr.Markdown(
+            f"# RenegadeSec-4B v1.0 — CTI, Detection Engineering & AppSec Chat\n"
+            f"Loaded `{ADAPTER_ID}` · `{len(rag_docs)}` live KEV/Flagship records · `{len(attack_map)}` official MITRE ATT&CK STIX techniques · Strict Sigma YAML & Offline Base64 UTF-16LE Decoder."
+        )
         with gr.Row():
             with gr.Column(scale=3):
                 cb = gr.Chatbot(height=480)
@@ -247,13 +243,13 @@ def main():
                 with gr.Row():
                     sb = gr.Button("Send", variant="primary")
                     cl = gr.Button("Clear")
-                ab = gr.Textbox(label="Live Audit", interactive=False, lines=1)
+                ab = gr.Textbox(label="Live Audit (STIX + Sigma + Citations)", interactive=False, lines=1)
             with gr.Column(scale=2):
                 ms = gr.Radio(["RenegadeSec-4B v1.0 (LoRA)", "Qwen3.5-4B (Base)"], value="RenegadeSec-4B v1.0 (LoRA)", label="Model")
                 md = gr.Radio(["Smart 2026 Chat", "Strict Records Audit"], value="Smart 2026 Chat", label="Mode")
-                ar = gr.Checkbox(value=True, label="Live Auto-RAG + Offline Base64 UTF-16LE Decoder")
+                ar = gr.Checkbox(value=True, label="Live Auto-RAG + STIX Verifier + Offline Base64 Decoder")
                 rb = gr.Textbox(label="Manual Records (optional)", lines=6)
-                mt = gr.Slider(64, 512, value=300, step=16, label="Max tokens")
+                mt = gr.Slider(64, 512, value=320, step=16, label="Max tokens")
                 tp = gr.Slider(0.0, 0.7, value=0.0, step=0.05, label="Temperature")
         ins = [mb, cb, rb, ms, md, ar, mt, tp]
         sb.click(respond, inputs=ins, outputs=[mb, cb, ab])

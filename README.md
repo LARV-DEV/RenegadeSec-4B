@@ -47,7 +47,7 @@ In addition to the original 9-catalog grounded reader (`296/300` held-out, `19/2
 - **MITRE ATT&CK Extraction (`CTIBench CTI-ATE`):** trained on `400` official Enterprise ATT&CK STIX descriptions + contrastive sub-technique pairs.
 - **Production Sigma YAML Generation:** trained on `380` real SigmaHQ rules validated with strict no-duplicate-key YAML parsing (prioritizing `|contains|all` and `OriginalFileName`).
 - **AppSec Hardening & SOC Honesty:** secure code patching, Nginx `off-by-slash` (`CWE-22`), benign log hallucination traps, safe offline Base64 UTF-16LE triage, and bilingual (EN/ES) indirect prompt injection defense.
-- **Live 2026 Auto-RAG + Safe Offline Decoder Chat App ([`app/renegadesec_chat.py`](./app/renegadesec_chat.py)):** combines `RenegadeSec-4B v1.0` with live CISA KEV (`2026.12.22`), Nuclei 2024–2026, LOLBAS, and MITRE ATT&CK lookup, deterministic anti-hallucination abstention on unknown/fake CVEs, and an offline PowerShell `-EncodedCommand` UTF-16LE decoder.
+- **Live 2026 Auto-RAG + Deterministic STIX/Sigma Verifier Chat App ([`app/renegadesec_chat.py`](./app/renegadesec_chat.py), [`app/verifiers.py`](./app/verifiers.py)):** combines `RenegadeSec-4B v1.0` with live CISA KEV (`2026.12.22`), Nuclei 2024–2026, LOLBAS, and official MITRE ATT&CK STIX lookup, pre-retrieval STIX hints + post-generation sibling ATT&CK sub-technique ID↔name verification (catching e.g. `T1003.002` vs `T1003.001`), strict no-duplicate-key Sigma YAML validation, deterministic anti-hallucination abstention on unknown/fake CVEs, and an offline PowerShell `-EncodedCommand` UTF-16LE decoder.
 
 ---
 
@@ -109,11 +109,18 @@ out = model.generate(**inputs, max_new_tokens=260, do_sample=False, repetition_p
 print(tok.decode(out[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True))
 ```
 
-## Quick Start — Live 2026 Auto-RAG + Offline Base64 Decoder Chat UI
+## Quick Start — Live 2026 Auto-RAG + Deterministic STIX/Sigma Verifier Chat UI
 
 ```bash
 pip install transformers peft accelerate gradio pyyaml
 python app/renegadesec_chat.py
+```
+
+Verify the deterministic ATT&CK STIX, strict Sigma YAML (`StrictNoDupLoader`), and offline PowerShell UTF-16LE decoder unit tests locally (`6/6` passing):
+
+```bash
+pip install pytest pyyaml
+pytest tests/test_verifiers.py -v
 ```
 
 ---
@@ -142,11 +149,28 @@ All training, validation, and held-out splits in the 9-catalog grounded suite ar
 | **Held-Out Total** | **300** | 219 (73.0%) | 267 (89.0%) | **296 (98.7%)** | **300/300** | **300/300** |
 | **Unscripted OOD Stress** | **20** | 8 (40.0%) | — | **19 (95.0%)** | — | — |
 
+### 3. Large-Scale Official Third-Party Public Benchmarks (`540` Untouched Questions: CTIBench + CyberMetric-80)
+
+To measure closed-book generalization beyond the 10-case strict external suite without any prompt cherry-picking, we evaluated **`Qwen/Qwen3.5-4B` (Base)** vs **`RenegadeSec-4B v1.0` (`r=32` LoRA)** head-to-head on **`540` untouched official third-party questions** downloaded directly from upstream [`xashru/cti-bench`](https://github.com/xashru/cti-bench) (`cti-rcm.tsv` `n=200` seed `20261222`, `cti-mcq.tsv` `n=200` seed `20261222`, `cti-ate.tsv` all `n=60`) and [`cybermetric/CyberMetric`](https://github.com/cybermetric/CyberMetric) (`CyberMetric-80-v1.json` all `n=80`), greedy (`do_sample=False`, `enable_thinking=False`) on NVIDIA L4 (`eval/eval_public_540.json`):
+
+| Official Public Benchmark | N | `Qwen/Qwen3.5-4B` (Base) | **`RenegadeSec-4B v1.0`** | Delta & Empirical Takeaway |
+|---|---:|---:|---:|---|
+| **CTIBench `CTI-RCM`** (CVE → Exact CWE) | 200 | `112/200` (`56.0%`) | **`115/200` (`57.5%`)** | **`+1.5 pts`** exact CWE mapping improvement over base |
+| **CTIBench `CTI-MCQ`** (4-choice CTI) | 200 | `128/200` (`64.0%`) | `127/200` (`63.5%`) | Statistically tied (`-0.5 pts`) — general CTI knowledge preserved |
+| **CTIBench `CTI-ATE`** (Multi-label ATT&CK, closed-book) | 60 | `P=15.6%` / `R=12.8%` / `F1=14.1%` (`FP=275`) | **`P=22.8%`** / `R=7.8%` / `F1=11.6%` (**`FP=105`**) | **`+7.2 pts` precision, `-62%` false-positive T-IDs** (`275 → 105`); closed-book 4B recall stays low for both models |
+| **CyberMetric-80** (General Security MCQ) | 80 | `76/80` (`95.0%`) | `74/80` (`92.5%`) | `-2.5 pts` (2 questions) — minimal catastrophic forgetting |
+
+**Key scientific takeaway from the 540-question audit:**
+- The `r=32` fine-tune improves CVE→CWE root-cause mapping (`CTI-RCM`) and cuts hallucinated MITRE ATT&CK technique IDs by **62%** (`275 → 105` false positives) while retaining >92% on CyberMetric-80 and ~64% on CTI-MCQ (no catastrophic forgetting) and delivering its largest verified gains on **grounded evidence reading (`98.7%` vs `73.0%`), OOD stress (`95%` vs `40%`), bilingual indirect prompt injection immunity (`100%`), and strict no-duplicate-key Sigma YAML (`STRICT_YAML_OK`)**.
+- Equally important, **closed-book multi-label ATT&CK recall (`CTI-ATE`) is low for BOTH Base (`12.8%`) and LoRA (`7.8%`)** at 4B scale. That empirical finding is exactly why production deployments should pair the weights with [`app/verifiers.py`](./app/verifiers.py) (official STIX pre-hints + post-generation ID↔name verification + strict Sigma YAML checking).
+
+Raw scores and benchmark metadata are committed in [`eval/eval_public_540.json`](./eval/eval_public_540.json).
+
 ---
 
 ## Honest Limitations & Observed Edge Cases
 
-1. **Close numeric MITRE ATT&CK sub-technique IDs in closed-book mode:** on `3_cti_ate`, the 4B model accurately identified *"OS Credential Dumping: LSASS Memory (`credential-access`)"* but still confused the sibling sub-ID (`T1003.002`/`T1003.005` instead of `T1003.001`). Always verify ATT&CK sub-technique IDs against the official STIX catalog or enable RAG.
+1. **Close numeric MITRE ATT&CK sub-technique IDs in closed-book mode:** on `3_cti_ate` and the 60-case official `CTI-ATE` benchmark, closed-book 4B weights have low multi-label recall (`7.8%` LoRA vs `12.8%` Base) and can still confuse sibling sub-IDs (`T1003.002`/`T1003.005` instead of `T1003.001`). To mitigate this deterministically in production, [`app/verifiers.py`](./app/verifiers.py) (wired into [`app/renegadesec_chat.py`](./app/renegadesec_chat.py) and tested in [`tests/test_verifiers.py`](./tests/test_verifiers.py)) injects official STIX candidate hints pre-generation and audits ID↔name mismatches post-generation.
 2. **Quantization trade-off at 4-bit (`Q4_K_M`):** `Q8_0` matches `bf16` (`9/10`, `STRICT_YAML_OK`), `Q5_K_M` keeps `STRICT_YAML_OK` (`8/10`), while `Q4_K_M` (`8/10`) occasionally drops a strict Sigma field under aggressive 4-bit compression.
 3. **Never rely on closed-book 4B memory for live CVEs or Base64 decoding:** use [`app/renegadesec_chat.py`](./app/renegadesec_chat.py) (live CISA KEV + Nuclei 2024–2026 + LOLBAS + ATT&CK Auto-RAG + deterministic offline Base64 UTF-16LE decoder) so unknown/fake CVEs trigger verified abstention with zero hallucination.
 

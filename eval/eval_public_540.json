@@ -1,0 +1,63 @@
+{
+  "sources": {
+    "ctibench": "https://github.com/xashru/cti-bench (cti-rcm.tsv n=200 seed=20261222, cti-mcq.tsv n=200 seed=20261222, cti-ate.tsv all n=60)",
+    "cybermetric": "https://github.com/cybermetric/CyberMetric (CyberMetric-80-v1.json all n=80)"
+  },
+  "total_questions": 540,
+  "results": [
+    {
+      "model": "Qwen/Qwen3.5-4B (Base, non-thinking)",
+      "elapsed_s": 96.1,
+      "cti_rcm_200": {
+        "correct": 112,
+        "total": 200,
+        "acc_pct": 56.0
+      },
+      "cti_mcq_200": {
+        "correct": 128,
+        "total": 200,
+        "acc_pct": 64.0
+      },
+      "cti_ate_60": {
+        "tp": 51,
+        "fp": 275,
+        "fn": 346,
+        "precision_pct": 15.6,
+        "recall_pct": 12.8,
+        "micro_f1_pct": 14.1
+      },
+      "cybermetric_80": {
+        "correct": 76,
+        "total": 80,
+        "acc_pct": 95.0
+      }
+    },
+    {
+      "model": "RenegadeSec-4B v1.0 (r=32 MLP+Attn LoRA)",
+      "elapsed_s": 117.0,
+      "cti_rcm_200": {
+        "correct": 115,
+        "total": 200,
+        "acc_pct": 57.5
+      },
+      "cti_mcq_200": {
+        "correct": 127,
+        "total": 200,
+        "acc_pct": 63.5
+      },
+      "cti_ate_60": {
+        "tp": 31,
+        "fp": 105,
+        "fn": 366,
+        "precision_pct": 22.8,
+        "recall_pct": 7.8,
+        "micro_f1_pct": 11.6
+      },
+      "cybermetric_80": {
+        "correct": 74,
+        "total": 80,
+        "acc_pct": 92.5
+      }
+    }
+  ]
+}
