@@ -1,0 +1,20 @@
+{
+  "Q8_0": {
+    "path": "/content/renegadesec_live/gguf_max/RenegadeSec-4B-v1.0-Pro-Q8_0.gguf",
+    "bytes": 4482400128,
+    "gb": 4.48,
+    "sha256": "a85586b97c391567aebf3929d1e70abeda2d6012dbb583952a4ccbf2ea4796ee"
+  },
+  "Q5_K_M": {
+    "path": "/content/renegadesec_live/gguf_max/RenegadeSec-4B-v1.0-Pro-Q5_K_M.gguf",
+    "bytes": 3091702752,
+    "gb": 3.09,
+    "sha256": "73aaae4e2e2a9f1637fa6fdbe274df8c6cf85aca8793b32f8ca672a3366aaadc"
+  },
+  "Q4_K_M": {
+    "path": "/content/renegadesec_live/gguf_max/RenegadeSec-4B-v1.0-Pro-Q4_K_M.gguf",
+    "bytes": 2741248992,
+    "gb": 2.74,
+    "sha256": "130647bf870d8bc686cf1e815dedf81a0e5b69a8bda61af1c7b7582572a4d23b"
+  }
+}

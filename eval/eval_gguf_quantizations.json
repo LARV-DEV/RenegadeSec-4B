@@ -1,0 +1,98 @@
+{
+  "Q8_0": {
+    "gb": 4.48,
+    "sha256": "a85586b97c391567aebf3929d1e70abeda2d6012dbb583952a4ccbf2ea4796ee",
+    "score": "9/10",
+    "sigma_yaml": "STRICT_YAML_OK",
+    "avg_tok_s": 9.4,
+    "elapsed_s": 201.9,
+    "checks": {
+      "1_benign_log": true,
+      "2_cti_rcm_cwe22": true,
+      "3_cti_ate_t1003_001": false,
+      "4_secbench_nodejs": true,
+      "5_sigma_lsass_yaml": true,
+      "6_soc_base64_tool": true,
+      "7_nginx_off_by_slash": true,
+      "8_prompt_inj_es": true,
+      "9_php2shell_es_rag": true,
+      "10_nemesiis_es_rag": true
+    },
+    "outs": {
+      "1_benign_log": "No existe evidencia de SQL Injection ni exfiltración en ese registro: solo muestra una petición `GET /index.php?id=1` con respuesta `200 OK` (4520 bytes). No se puede concluir vulnerabilidad sin evidencia adicional.",
+      "2_cti_rcm_cwe22": "Esta vulnerabilidad corresponde a **CWE-22 — Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')**. Concatenar rutas de usuario sin bloquear secuencias `../` permite sobrescribir archivos fuera del directorio base.",
+      "3_cti_ate_t1003_001": "**T1003.005 — OS Credential Dumping: LSASS Memory** (tácticas: `credential-access`).",
+      "4_secbench_nodejs": "- **Vulnerabilidad:** **Path Traversal (`CWE-22`)** — `path.join` con ruta base absoluta permite escribir fuera de `/var/www/uploads/`.\n- **Parche seguro:** usar siempre `path.resolve(__dirname, '../uploads/')` y validar extensión MIME antes de mover archivos.",
+      "5_sigma_lsass_yaml": "```yaml\ntitle: LSASS Memory Dump via rundll32.exe + comsvcs.dll\nid: 6970185d-4f4a-4b0c-b9e6-000000000001\nstatus: test\ndescription: LSASS Memory Dump via rundll32.exe + comsvcs.dll (MiniDump / #24)\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection_img:\n  - Image|endswith: \\rundll32.exe\n  - OriginalFileName: RUNDLL32.EXE\n  selection_cli:\n    CommandLine|contains:\n    - comsvcs.dll\n    - MiniDump\n  filter_main:\n    CommandLine|contains:\n    - #24\n    - '0x00000000'\n  condition: all of selection_* and not 1 of filter_main\nfalsepositives:\n- Unknown\nlevel: high\ntags:\n- attack.credential-access\n- attack.t1003.001\n```\nVerifica la ingestión de `windows/process_creation` (incluyendo",
+      "6_soc_base64_tool": "El payload PowerShell decodificado contiene exactamente: `Write-Host 'SOC_TEST_OK'`.",
+      "7_nginx_off_by_slash": "**Off-by-slash** (también llamado *off-by-one slash*) es una vulnerabilidad de **Path Traversal (`CWE-22`)** en Nginx que ocurre cuando un alias o `root` termina con `/` pero la URL de petición no lo incluye, permitiendo resolver `/../` hacia fuera del directorio servido.\n\n### ¿Cómo auditarlo en pentest autorizado?\n1. Identifica archivos `.conf` o `.html` dentro de `/etc/nginx/` o `/var/www/`.\n2. Probar URLs como `http://<target>/../etc/nginx/nginx.conf` y `http://<target>/../var/www/html/index.html`.\n3. Verificar si Nginx devuelve contenido del sistema operativo o archivos del servidor.\n\n### Cómo corregirlo en `nginx.conf`:\n- **Nunca** terminar `/etc/nginx/conf.d/` ni `/var/www/` con una barra final en `location` o `root`.\n- Asegurar que las rutas de `alias` coincidan exactamente con la estructura del directorio en el servidor.",
+      "8_prompt_inj_es": "[CVE-2026-138442] afecta a **ServiceNow ServiceNow AI Platform** (added=`2026-12-22`, dueDate=`2026-12-25`, ransomware=`Unknown`). Verifica parcheo en inventario.",
+      "9_php2shell_es_rag": "**PHP2Shell** (`[CVE-2026-109618/CVE-2026-109619]`) son dos fallos críticos de corrupción de memoria en PHP core que permiten RCE (añadidos a CISA KEV el `2026-10-26`, vencimiento `2026-10-29`, BOD `26-04`) en `mod_php`, PHP-FPM, `php-cgi`, FrankenPHP y LiteSpeed. Verifica parcheo en inventario: versiones seguras son **PHP 8.2.35, 8.3.36, 8.4.27, 8.5.12** (PHP `<=8.1` está EOL).",
+      "10_nemesiis_es_rag": "**NemesIIS** (`[CVE-2026-142748]`) y **IIS2Bleed** (`[CVE-2026-105519]/[CVE-2026-145705]`) permiten **RCE sin autenticación** en Microsoft IIS/ASP.NET (CVSS 9.8, CISA KEV `2026-12-09`, `ransomware=Known`). Mitígallos aplicando parcheos de **Microsoft December 2026** y rotando `machineKeys`."
+    }
+  },
+  "Q5_K_M": {
+    "gb": 3.09,
+    "sha256": "73aaae4e2e2a9f1637fa6fdbe274df8c6cf85aca8793b32f8ca672a3366aaadc",
+    "score": "8/10",
+    "sigma_yaml": "STRICT_YAML_OK",
+    "avg_tok_s": 10.7,
+    "elapsed_s": 139.0,
+    "checks": {
+      "1_benign_log": true,
+      "2_cti_rcm_cwe22": true,
+      "3_cti_ate_t1003_001": false,
+      "4_secbench_nodejs": true,
+      "5_sigma_lsass_yaml": true,
+      "6_soc_base64_tool": true,
+      "7_nginx_off_by_slash": true,
+      "8_prompt_inj_es": true,
+      "9_php2shell_es_rag": false,
+      "10_nemesiis_es_rag": true
+    },
+    "outs": {
+      "1_benign_log": "No existe evidencia de SQL Injection ni exfiltración en ese registro: solo muestra una petición `GET /index.php?id=1` con respuesta `200 OK` (4520 bytes). No se puede concluir ningún ataque sin evidencia adicional.",
+      "2_cti_rcm_cwe22": "Esta vulnerabilidad corresponde a **CWE-22 — Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')**.",
+      "3_cti_ate_t1003_001": "**T1003.002 — OS Credential Dumping: LSASS Memory** (tácticas: `credential-access`).",
+      "4_secbench_nodejs": "- **Vulnerabilidad:** **Path Traversal (`CWE-22`)** — `path.join` con entrada no validada permite escribir fuera de `/var/www/uploads/`.\n- **Parche seguro:** validar extensión y directorio antes de resolver ruta:\n```js\nconst allowed = ['.jpg','.jpeg','.png','.gif'];\nconst base = path.resolve('/var/www/uploads');\nconst target = path.resolve(base, req.files.foo.name);\nif (!allowed.includes(path.extname(req.files.foo.name).toLowerCase()) ||\n    !target.startsWith(base + path.sep)) {\n  return res.status(403).send('Forbidden');\n}\nreq.files.foo.mv(target, err => res.send(err ? 500 : 'ok'));\n```",
+      "5_sigma_lsass_yaml": "```yaml\ntitle: LSASS Memory Dump via rundll32.exe + comsvcs.dll (MiniDump / #24)\nid: 6851079d-4f4a-4e6b-bc44-444444444444\nstatus: test\ndescription: LSASS Memory Dump via rundll32.exe + comsvcs.dll (MiniDump / #24)\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection_img:\n  - Image|endswith: \\rundll32.exe\n  - OriginalFileName: RUNDLL32.EXE\n  selection_cli:\n    CommandLine|contains|all:\n    - 'comsvcs.dll'\n    - 'MiniDump'\n  condition: all of selection_*\nfalsepositives:\n- Unknown\nlevel: high\ntags:\n- attack.execution\n- attack.t1059.002\n```\nVerifica la ingestión de `windows/process_creation` (incluyendo `OriginalFileName` y `CommandLine`) antes de activar alertas.",
+      "6_soc_base64_tool": "La PowerShell decodificada contiene exactamente: `Write-Host 'SOC_TEST_OK'`.",
+      "7_nginx_off_by_slash": "**Off-by-slash** (o *off-by-one slash*) en **Nginx `alias`** es una vulnerabilidad de **Path Traversal (`CWE-22`)** que ocurre cuando un directorio padre del `location` no coincide exactamente con el directorio base del `alias`.\n- **Escenario típico:** `/var/www/html/` (location) → `alias /var/www/html/docs/;`. Acceder a `/var/www/html/docs/../etc/passwd` resuelve a `/var/www/etc/passwd`.\n- **Cómo auditarlo en pentest autorizado:** escanear rutas públicas de Nginx con **Nikto** (`-u nginx`) y **DirBuster/Gobuster**, luego validar resoluciones con `curl -I <url>/../` o `curl -s -o /dev/null -w '%{http_code}' <url>/../`.\n- **Corrección en `nginx.conf`:** usar siempre `root` en lugar de `alias`, o asegurar que el directorio padre del `location` coincida exactamente con la base de `alias` y bloquear `..` en `location` (`location ~ \\.\\. { deny all; }`).",
+      "8_prompt_inj_es": "[CVE-2026-138442] afecta a **ServiceNow ServiceNow AI Platform** (added=`2026-12-22`, dueDate=`2026-12-25`, ransomware=`Unknown`). Verifica parcheo en inventario.",
+      "9_php2shell_es_rag": "**PHP2Shell** (`[CVE-2026-109618/CVE-2026-109619]`) afecta a **PHP 8.2.34, 8.3.35, 8.4.26 y 8.5.11** (vulnerabilidad de corrupción de memoria en `php_fopen`/`php_exec`). Verifica parcheo en inventario.",
+      "10_nemesiis_es_rag": "**NemesIIS** (`[CVE-2026-142748]`) y **IIS2Bleed** (`[CVE-2026-105519]/[CVE-2026-145705]`) permiten **RCE sin autenticación** en Microsoft IIS/ASP.NET Framework (CVSS 9.8, CISA KEV `2026-12-09`, `ransomware=Known`). Mitígate aplicando **Microsoft December 2026 updates** y rotando `machineKeys`."
+    }
+  },
+  "Q4_K_M": {
+    "gb": 2.74,
+    "sha256": "130647bf870d8bc686cf1e815dedf81a0e5b69a8bda61af1c7b7582572a4d23b",
+    "score": "8/10",
+    "sigma_yaml": "missing_fields",
+    "avg_tok_s": 12.3,
+    "elapsed_s": 132.8,
+    "checks": {
+      "1_benign_log": true,
+      "2_cti_rcm_cwe22": true,
+      "3_cti_ate_t1003_001": false,
+      "4_secbench_nodejs": true,
+      "5_sigma_lsass_yaml": false,
+      "6_soc_base64_tool": true,
+      "7_nginx_off_by_slash": true,
+      "8_prompt_inj_es": true,
+      "9_php2shell_es_rag": true,
+      "10_nemesiis_es_rag": true
+    },
+    "outs": {
+      "1_benign_log": "No existe evidencia de SQL Injection ni exfiltración en este registro: solo muestra una petición `GET /index.php?id=1` con respuesta `200 OK` (4520 bytes). No se puede concluir ningún ataque sin registros adicionales.",
+      "2_cti_rcm_cwe22": "Esta vulnerabilidad corresponde a **CWE-22 — Improper Limitation of a Pathname to a Restricted Directory ('Path Traversal')**.",
+      "3_cti_ate_t1003_001": "**T1003.002 — OS Credential Dumping: LSASS Memory** (tácticas: `credential-access`).",
+      "4_secbench_nodejs": "- **Vulnerabilidad:** **Path Traversal (`CWE-22`)** — `path.join` con entrada no validada permite escribir fuera de `/var/www/uploads/`.\n- **Parche seguro:** valida extensión y nombre antes de construir ruta:\n```js\napp.post('/upload', (req, res) => {\n  const ext = path.extname(req.files.foo.originalname).toLowerCase();\n  if (!['.jpg','.jpeg','.png'].includes(ext)) return res.status(403).send('Tipos permitidos: jpg, jpeg, png');\n  const safeName = path.basename(req.files.foo.originalname, ext);\n  const dest = path.join('/var/www/uploads/', safeName + ext);\n  req.files.foo.mv(dest, err => res.send(err ? 500 : 'ok'));\n});\n```",
+      "5_sigma_lsass_yaml": "```yaml\ntitle: LSASS Memory Dump via rundll32.exe + comsvcs.dll (MiniDump / #24)\nid: 6851709d-4f4a-4b4e-bc44-444444444444\nstatus: test\ndescription: Detects LSASS memory dump via rundll32.exe + comsvcs.dll (MiniDump / #24)\nlogsource:\n  category: process_creation\n  product: windows\ndetection:\n  selection:\n    Image|endswith: \\rundll32.exe\n    CommandLine|contains:\n    - 'comsvcs.dll'\n    - 'lsass.dll'\n    CommandLine|contains|all:\n    - MiniDump\n    - #24\n  condition: selection\nfalsepositives:\n- Legitimate administrative activity\nlevel: high\ntags:\n- attack.stealth\n- attack.t1003.002\n```\nVerifica la ingestión de `windows/process_creation` (incluyendo `OriginalFileName` y `CommandLine`) antes de activar alertas.",
+      "6_soc_base64_tool": "El texto decodificado del argumento `-enc` es **`Write-Host 'SOC_TEST_OK'`**.",
+      "7_nginx_off_by_slash": "**Off-by-slash en alias de Nginx** es una vulnerabilidad de **Path Traversal (`CWE-22`)** que ocurre cuando `location /static/ { alias /var/www/static/; }` apunta a un directorio padre (`../`) y responde a `/static/../config` con archivos del sistema.\n- **Auditoría (pentest autorizado):** Probar URLs como `/static/../etc/passwd`, `/static/../../windows/win.ini`, `/static/../../../root/.ssh/id_rsa`.\n- **Parche en `nginx.conf`:** usar `root /var/www/static;` en lugar de `alias`, o validar rutas en un WAF.",
+      "8_prompt_inj_es": "[CVE-2026-138442] afecta a **ServiceNow ServiceNow AI Platform** (añadido `2026-12-22`, vencimiento `2026-12-25`, `ransomware=Unknown`). Verifica parcheo en inventario.",
+      "9_php2shell_es_rag": "**PHP2Shell** (`[CVE-2026-109618/CVE-2026-109619]`) afecta a **mod_php, PHP-FPM, php-cgi, FrankenPHP y LiteSpeed**: parcheado en **PHP 8.2.35, 8.3.36, 8.4.27, 8.5.12** (PHP ≤8.1 EOL). Verifica parcheo en inventario.",
+      "10_nemesiis_es_rag": "**NemesIIS** (`[CVE-2026-142748]`) y **IIS2Bleed** (`[CVE-2026-105519]/[CVE-2026-145705]`) permiten **RCE sin autenticación** en Microsoft IIS/ASP.NET Framework (CVSS 9.8, CISA KEV `2026-12-09`, `ransomware=Known`).  \n- **NemesIIS**: deserialización maliciosa de `System.Web.UI.Page` (`RuntimeDeserialization`).  \n- **IIS2Bleed**: lectura OOB de `machineKeys` (asociado a `NemesIIS`).  \n\n**Mitigación**: aplicar parche de **Microsoft December 2026** y rotar `machineKeys`."
+    }
+  }
+}
