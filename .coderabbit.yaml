@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: es
+
+reviews:
+  profile: chill
+
+  # El resumen va en el comentario de CodeRabbit, no en la descripción del PR.
+  high_level_summary: true
+  high_level_summary_in_walkthrough: true
+  high_level_summary_instructions: |
+    Tres secciones breves, sin repetir el diff:
+    1. Qué cambia: el comportamiento observable, no la lista de archivos.
+    2. Determinismo: qué decisión pasa a depender de una regla y cuál sigue dependiendo del modelo. Si no aplica, escribe "Sin impacto".
+    3. Pruebas: comportamiento cubierto, huecos y un veredicto: suficiente, insuficiente o sin cambios que probar.
+  in_progress_fortune: false
+
+  # La aprobación siempre la da una persona.
+  auto_approvals:
+    enabled: false
+
+  auto_review:
+    enabled: true
+    drafts: false
+
+  # CodeRabbit propone los arreglos, pero no escribe commits en las ramas.
+  finishing_touches:
+    autofix:
+      enabled: false
+    unit_tests:
+      enabled: false
+    fix_ci:
+      enabled: false
+    resolve_merge_conflict:
+      enabled: false
+
+  # Respuestas del modelo y preguntas de evaluación: son datos, no código.
+  path_filters:
+    - "!eval/answers_v10.json"
+    - "!eval/ood20.json"
+
+  path_instructions:
+    - path: "**"
+      instructions: |
+        Objetivo del proyecto: un asistente de seguridad determinista, al estilo de Wazuh. Los datos se normalizan, las reglas deciden y cada resultado se puede explicar y repetir. El modelo redacta y explica; no decide.
+
+        Revisa cada cambio con estos criterios:
+        1. Decisión: un veredicto, ID, severidad o validación sale de código, reglas o catálogos, nunca solo del texto del modelo.
+        2. Repetible: la misma entrada con las mismas versiones de reglas y catálogos da el mismo resultado. Señala aleatoriedad sin semilla, orden inestable y dependencia de la hora o de la red.
+        3. Trazable: el resultado permite saber qué regla se aplicó, con qué evidencia y con qué versión de la fuente.
+        4. Tres estados: correcto, incorrecto y no verificado son distintos. La falta de datos nunca equivale a correcto ni a incorrecto.
+        5. Fallo visible: un error de red, de lectura o de formato se informa. Un except que lo oculta es un defecto si cambia el veredicto.
+
+        Forma de los comentarios:
+        - Indica la entrada concreta que falla, el resultado actual y el esperado, y propone el arreglo más pequeño.
+        - Un comentario por problema, en la línea afectada.
+        - Omite estilo, nombres y mantenibilidad menor.
+        - No pidas rediseñar código que el PR no toca. Si un problema ya existía, dilo.
+
+    - path: "app/**/*.py"
+      instructions: |
+        Todo comportamiento nuevo o modificado necesita una prueba que lo ejercite. Un arreglo necesita una prueba que falle sin él.
+        Si falta, coméntalo en la línea del cambio con el caso exacto: entrada, resultado esperado y nombre de la prueba.
+        No lo pidas para comentarios, formato o cambios sin efecto observable.
+
+    - path: "app/verifiers.py"
+      instructions: |
+        Es el motor de reglas del proyecto.
+        - El peor fallo es dar por válida una respuesta incorrecta. El segundo, corregir una correcta. Busca una entrada que provoque cada uno.
+        - Sin conexión ni caché solo se conoce BUILTIN_ATTACK. Un ID ausente de ese mapa queda como no verificado; no se puede afirmar que no existe.
+        - ATTACK_STIX_URL apunta a una rama que cambia. Todo cambio en la carga o la caché debe permitir saber qué versión se usó.
+        - El YAML de las respuestas se carga solo con StrictNoDupLoader, que hereda de SafeLoader y rechaza claves duplicadas.
+        - Sigma: además de la sintaxis, condition debe existir y usar solo selecciones definidas.
+        - El contenido Base64 se decodifica como texto. Nunca debe ejecutarse.
+        - Una entrada nueva en INDICATOR_TO_ATTACK necesita un caso que coincida y otro parecido que no.
+        - La entrada no es de confianza: revisa que las expresiones regulares no tengan backtracking excesivo.
+
+    - path: "app/renegadesec_chat.py"
+      instructions: |
+        Une la recuperación de datos, el modelo y los verificadores.
+        - Ninguna respuesta del modelo debe llegar al usuario sin pasar por los verificadores.
+        - Lo que se pueda responder con una regla o un catálogo no debe depender del modelo.
+        - Una coincidencia aproximada de nombre no es una coincidencia exacta: no debe presentar un CVE como si fuera otro.
+        - Los registros recuperados y el texto del usuario no son de confianza: no deben poder cambiar las instrucciones del sistema.
+        - Las descargas necesitan timeout. Si fallan, la interfaz debe indicar qué datos faltan.
+        - Señala cualquier uso de eval, exec, pickle, shell=True o trust_remote_code=True. El método .eval() de PyTorch es correcto.
+
+    - path: "tests/**/*.py"
+      instructions: |
+        Las pruebas cumplen el papel de wazuh-logtest: entrada conocida, regla esperada, resultado exacto.
+        - Cada regla necesita un caso que la active y otro parecido que no.
+        - Compara el resultado completo. Señala las aserciones que seguirían pasando con el fallo presente.
+        - Sin red, sin descargar el modelo y sin depender de la hora ni del orden.
+        - Señala pruebas eliminadas, omitidas o debilitadas sin motivo.
+
+    - path: "{src,eval}/metrics.py"
+      instructions: |
+        src/metrics.py y eval/metrics.py son copias idénticas. Señala cualquier cambio que se aplique a una sola.
+        Un cambio en la puntuación invalida las cifras publicadas: pide que se regeneren los resultados afectados.
+
+    - path: "src/{build_catalog,build_stage2,corpus,prepare}.py"
+      instructions: |
+        Generación del conjunto de datos.
+        - Debe ser reproducible: semillas fijas, orden estable y fuentes ancladas al commit de src/upstream-manifest.json.
+        - Señala cualquier vía por la que datos de held-out, OOD o benchmarks externos lleguen al entrenamiento.
+        - Si cambian las filas generadas, los manifiestos y sus SHA-256 deben actualizarse.
+
+    - path: "{eval,src}/*.json"
+      instructions: |
+        Resultados y manifiestos. Comprueba que los totales, porcentajes y hashes sean coherentes entre sí.
+        No propongas cambios de formato.
+
+    - path: "README.md"
+      instructions: |
+        Es también la ficha del modelo. Las cifras de evaluación deben coincidir con los JSON de eval/.
+        Señala afirmaciones más amplias que lo medido. "Determinista" describe a los verificadores, no al texto del modelo.
+        Conserva el bloque YAML inicial que lee Hugging Face.
+
+    - path: "Modelfile"
+      instructions: |
+        El nombre del GGUF debe coincidir con eval/gguf_manifest.json y la plantilla con el formato de chat de Qwen.
+        Señala cambios de temperatura o muestreo que hagan variar la respuesta para la misma entrada.
+
+  pre_merge_checks:
+    title:
+      mode: warning
+      requirements: "Título breve que describa el cambio, en español o en inglés."
+    custom_checks:
+      - name: "Veredicto determinista"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Si el PR no modifica archivos de app/, el resultado es correcto.
+          Falla si el cambio hace que un veredicto, ID, severidad o validación dependa solo del texto del modelo, o si presenta un dato no verificado como correcto o como falso.
+          Cita el archivo y la línea.
+      - name: "Prueba de regresión"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Si el PR no cambia el comportamiento de app/verifiers.py, el resultado es correcto.
+          Si lo cambia, falla cuando ninguna prueba de tests/ ejercite el comportamiento nuevo. Indica cuál falta.
+      - name: "Copias de metrics.py"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Si el PR no modifica src/metrics.py ni eval/metrics.py, el resultado es correcto.
+          Si modifica alguno, falla cuando los dos archivos no queden idénticos.
+      - name: "Cifras respaldadas"
+        mode: warning
+        uses_linked_issues: false
+        instructions: |
+          Si el PR no cambia cifras de evaluación en README.md, el resultado es correcto.
+          Si las cambia, falla cuando una cifra nueva no coincida con ningún archivo JSON de eval/.
+
+  # Ruff ya cubre lo que revisan Flake8 y Pylint. LanguageTool no encaja con textos en dos idiomas.
+  tools:
+    flake8:
+      enabled: false
+    pylint:
+      enabled: false
+    languagetool:
+      enabled: false
+
+chat:
+  art: false
