@@ -22,7 +22,8 @@ reviews:
     enabled: true
     drafts: false
 
-  # CodeRabbit propone los arreglos, pero no escribe commits en las ramas.
+  # CodeRabbit propone los arreglos y no los sube por su cuenta. Quien tenga permiso de escritura
+  # todavía puede pedirle un commit con el comando `local commit`.
   finishing_touches:
     autofix:
       enabled: false
@@ -33,10 +34,9 @@ reviews:
     resolve_merge_conflict:
       enabled: false
 
-  # Respuestas del modelo y preguntas de evaluación: son datos, no código.
+  # Solo contiene respuestas del modelo.
   path_filters:
     - "!eval/answers_v10.json"
-    - "!eval/ood20.json"
 
   path_instructions:
     - path: "**"
