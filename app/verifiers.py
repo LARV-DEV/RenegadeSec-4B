@@ -218,6 +218,12 @@ def safe_decode_ps_enc(text: str) -> list[tuple[str, str, str]]:
     return hits
 
 
+def _has_sigma_condition(detection: dict) -> bool:
+    condition = detection.get("condition")
+    conditions = condition if isinstance(condition, list) else [condition]
+    return bool(conditions) and all(isinstance(c, str) and c.strip() for c in conditions)
+
+
 def _undefined_sigma_selections(detection: dict) -> list[str]:
     """Selection names used in `condition` that `detection` never defines (wildcards allowed)."""
     conditions = detection["condition"]
@@ -241,7 +247,7 @@ def validate_sigma_yaml_blocks(text: str) -> list[tuple[bool, str]]:
             parsed = yaml.load(block, Loader=StrictNoDupLoader)
             if not (isinstance(parsed, dict) and "detection" in parsed and "logsource" in parsed):
                 results.append((False, "YAML parsed but missing required Sigma keys ('logsource'/'detection')"))
-            elif not (isinstance(parsed["detection"], dict) and parsed["detection"].get("condition")):
+            elif not (isinstance(parsed["detection"], dict) and _has_sigma_condition(parsed["detection"])):
                 results.append((False, "Sigma 'detection' has no 'condition'"))
             elif missing := _undefined_sigma_selections(parsed["detection"]):
                 results.append((False, f"Sigma condition uses undefined selection(s): {', '.join(missing)}"))
@@ -287,15 +293,17 @@ def verify_and_annotate_attack_ids(
         official_name, official_tac = attack_map[tid]
         # Check if an adjacent sub-technique under the SAME parent (e.g. T1003.*) is strongly indicated
         parent = tid.split(".")[0]
-        sibling_expected = [
-            e for e in expected_from_text if e.startswith(parent + ".") and e != tid and e not in cited_ids
-        ]
-        # Require every word of the official name: a single one such as "credentials" or "security"
-        # shows up in most answers and used to hide the mismatch
-        off_tokens = re.findall(r"[a-z0-9]{4,}", official_name.lower())
-        name_matches = all(w in answer.lower() for w in off_tokens)
-        if sibling_expected and not name_matches:
-            for exp_id in sorted(sibling_expected):
+        siblings = [e for e in expected_from_text if e.startswith(parent + ".") and e != tid]
+        name_matches = official_name.lower() in answer.lower()
+        parent_name = re.escape(attack_map.get(parent, ("", ""))[0])
+        for exp_id in sorted(siblings):
+            # "T1003.005 - LSASS Memory" is wrong even if the right ID is cited elsewhere
+            exp_label = re.escape(attack_map[exp_id][0])
+            sep = r"[^\w\n,;.)]*"  # stop at a new item: in "SAM (T1003.002), LSASS Memory (T1003.001)" both are right
+            mislabeled = re.search(rf"\b{re.escape(tid)}\b{sep}(?:{parent_name}{sep})?{exp_label}(?!\w)", answer, re.I)
+            # Without that label, trust an ID that the text supports or that is cited next to the expected one
+            unsupported = not name_matches and tid not in expected_from_text and exp_id not in cited_ids
+            if mislabeled or unsupported:
                 exp_name, exp_tac = attack_map[exp_id]
                 warnings.append(f"Mismatch: {tid} ({official_name}) -> corrected to {exp_id} ({exp_name})")
                 corrections.append(

@@ -98,8 +98,35 @@ def test_attack_mismatch_not_hidden_by_common_words(bad_ans):
     assert "T1003.001" in annotated
 
 
-def test_attack_two_correct_siblings_are_not_corrected():
-    ans = "- T1003.001 LSASS Memory\n- T1003.002 SAM hive"
+@pytest.mark.parametrize("query, ans", [
+    ("dump lsass and reg save hklm\\sam", "T1003.002 (SAM): alert the security team."),
+    ("lsass and mscash", "T1003.005: cached credentials (DCC2)."),
+])
+def test_attack_id_supported_by_the_question_is_not_corrected(query, ans):
+    assert verify_and_annotate_attack_ids(ans, query, BUILTIN_ATTACK) == (ans, [])
+
+
+@pytest.mark.parametrize("query, ans", [
+    ("comsvcs.dll MiniDump on lsass.exe", "T1003.005 \u2014 LSASS Memory. Reference ID: T1003.001."),
+    ("lsass and mscash", "T1003.005 - OS Credential Dumping: LSASS Memory"),
+])
+def test_attack_wrong_label_is_corrected_even_if_both_ids_are_expected(query, ans):
+    _, warns = verify_and_annotate_attack_ids(ans, query, BUILTIN_ATTACK)
+    assert warns == ["Mismatch: T1003.005 (Cached Domain Credentials) -> corrected to T1003.001 (LSASS Memory)"]
+
+
+def test_attack_scattered_words_are_not_the_official_name():
+    ans = "T1003.005 steals credentials from lsass with minidump. Cached copies stay in the domain store."
+    _, warns = verify_and_annotate_attack_ids(ans, "comsvcs.dll MiniDump on lsass.exe", BUILTIN_ATTACK)
+    assert warns == ["Mismatch: T1003.005 (Cached Domain Credentials) -> corrected to T1003.001 (LSASS Memory)"]
+
+
+@pytest.mark.parametrize("ans", [
+    "- T1003.001 LSASS Memory\n- T1003.002 SAM hive",
+    "SAM (T1003.002)\nLSASS Memory (T1003.001)",
+    "SAM: T1003.002, LSASS Memory: T1003.001",
+])
+def test_attack_two_correct_siblings_are_not_corrected(ans):
     assert verify_and_annotate_attack_ids(ans, "lsass dump and SAM hive", BUILTIN_ATTACK) == (ans, [])
 
 
@@ -122,19 +149,21 @@ def test_attack_full_map_still_flags_unknown_id():
 
 
 @pytest.mark.parametrize("tail, expected", [
-    ("", "no 'condition'"),
-    ("  condition: selection_x\n", "undefined selection"),
-    ("  condition: 1 of selection_* and not filter\n", "undefined selection"),
+    ("", "Sigma 'detection' has no 'condition'"),
+    ('  condition: " "\n', "Sigma 'detection' has no 'condition'"),
+    ('  condition: [selection, " "]\n', "Sigma 'detection' has no 'condition'"),
+    ("  condition: selection_x\n", "Sigma condition uses undefined selection(s): selection_x"),
+    ("  condition: 1 of selection* and not filter\n", "Sigma condition uses undefined selection(s): filter"),
+    ("  condition: [selection, missing]\n", "Sigma condition uses undefined selection(s): missing"),
 ])
 def test_sigma_condition_is_checked(tail, expected):
     rule = "title: x\nlogsource:\n  product: windows\ndetection:\n  selection:\n    Image: a\n" + tail
-    ok, msg = validate_sigma_yaml_blocks(f"```yaml\n{rule}```")[0]
-    assert not ok and expected in msg
+    assert validate_sigma_yaml_blocks(f"```yaml\n{rule}```") == [(False, expected)]
 
 
 def test_sigma_condition_accepts_wildcards_and_them():
     rule = "title: x\nlogsource:\n  product: windows\ndetection:\n  sel_a:\n    Image: a\n  sel_b:\n    Image: b\n  condition: "
-    for cond in ("all of sel_*", "1 of them", "sel_a and not sel_b"):
+    for cond in ("all of sel_*", "1 of them", "sel_a and not sel_b", "[sel_a, sel_b]"):
         assert validate_sigma_yaml_blocks(f"```yaml\n{rule}{cond}\n```") == [(True, "STRICT_YAML_OK")]
 
 
