@@ -2,6 +2,8 @@ import base64
 import pathlib
 import sys
 
+import pytest
+
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "app"))
 
 from verifiers import (
@@ -84,3 +86,63 @@ def test_safe_offline_base64_utf16le_decoder():
     assert len(hits) == 1
     assert hits[0][1] == "UTF-16LE"
     assert hits[0][2] == "Write-Host 'SOC_TEST_OK'"
+
+
+@pytest.mark.parametrize("bad_ans", [
+    "T1003.005 - LSASS Memory. The attacker steals credentials.",
+    "T1003.002 - LSASS Memory. Alert the security team.",
+])
+def test_attack_mismatch_not_hidden_by_common_words(bad_ans):
+    annotated, warns = verify_and_annotate_attack_ids(bad_ans, "comsvcs.dll MiniDump on lsass.exe", BUILTIN_ATTACK)
+    assert warns
+    assert "T1003.001" in annotated
+
+
+def test_attack_two_correct_siblings_are_not_corrected():
+    ans = "- T1003.001 LSASS Memory\n- T1003.002 SAM hive"
+    assert verify_and_annotate_attack_ids(ans, "lsass dump and SAM hive", BUILTIN_ATTACK) == (ans, [])
+
+
+def test_attack_official_name_on_another_line_is_accepted():
+    ans = "ID: T1003.002\nName: Security Account Manager"
+    assert verify_and_annotate_attack_ids(ans, "lsass dump, then SAM", BUILTIN_ATTACK) == (ans, [])
+
+
+def test_attack_offline_fallback_never_claims_real_id_is_fake():
+    ans = "Brute force maps to T1110."
+    annotated, warns = verify_and_annotate_attack_ids(ans, "ssh brute force", BUILTIN_ATTACK)
+    assert annotated == ans
+    assert "Unverified" in warns[0]
+
+
+def test_attack_full_map_still_flags_unknown_id():
+    full = {**BUILTIN_ATTACK, "T1110": ("Brute Force", "credential-access")}
+    _, warns = verify_and_annotate_attack_ids("Maps to T9999.", "x", full)
+    assert warns == ["Unknown ATT&CK ID T9999"]
+
+
+@pytest.mark.parametrize("tail, expected", [
+    ("", "no 'condition'"),
+    ("  condition: selection_x\n", "undefined selection"),
+    ("  condition: 1 of selection_* and not filter\n", "undefined selection"),
+])
+def test_sigma_condition_is_checked(tail, expected):
+    rule = "title: x\nlogsource:\n  product: windows\ndetection:\n  selection:\n    Image: a\n" + tail
+    ok, msg = validate_sigma_yaml_blocks(f"```yaml\n{rule}```")[0]
+    assert not ok and expected in msg
+
+
+def test_sigma_condition_accepts_wildcards_and_them():
+    rule = "title: x\nlogsource:\n  product: windows\ndetection:\n  sel_a:\n    Image: a\n  sel_b:\n    Image: b\n  condition: "
+    for cond in ("all of sel_*", "1 of them", "sel_a and not sel_b"):
+        assert validate_sigma_yaml_blocks(f"```yaml\n{rule}{cond}\n```") == [(True, "STRICT_YAML_OK")]
+
+
+@pytest.mark.parametrize("flag", ["-e", "-ec", "-en", "-enco", "-encoded", "-EncodedCommand", "/enc"])
+def test_decoder_accepts_every_powershell_flag_form(flag):
+    b64 = base64.b64encode("whoami /all".encode("utf-16le")).decode()
+    assert [h[2] for h in safe_decode_ps_enc(f"powershell.exe -nop {flag} {b64}")] == ["whoami /all"]
+
+
+def test_decoder_ignores_flag_inside_a_word():
+    assert safe_decode_ps_enc("install some-e QUJDREVGR0hJSktMTU5P") == []

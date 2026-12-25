@@ -11,6 +11,7 @@ Deterministic Security Verifiers & Offline Tools for RenegadeSec-4B v1.0
 from __future__ import annotations
 
 import base64
+import fnmatch
 import json
 import pathlib
 import re
@@ -111,7 +112,9 @@ BUILTIN_CWE: dict[str, str] = {
     "CWE-1336": "Improper Neutralization of Special Elements Used in a Template Engine ('SSTI')",
 }
 
-PS_ENC_RE = re.compile(r"(?:-enc(?:odedcommand)?|-e)\s+['\"]?([A-Za-z0-9+/=]{12,})['\"]?", re.I)
+# PowerShell accepts any unambiguous prefix of -EncodedCommand, the -ec alias, and "/" instead of "-"
+_ENC_FLAGS = "|".join(["encodedcommand"[:i] for i in range(14, 0, -1)] + ["ec"])
+PS_ENC_RE = re.compile(rf"(?<![\w/-])[-/](?:{_ENC_FLAGS})\s+['\"]?([A-Za-z0-9+/=]{{12,}})['\"]?", re.I)
 TID_RE = re.compile(r"\b(T\d{4}(?:\.\d{3})?)\b", re.I)
 YAML_BLOCK_RE = re.compile(r"```(?:yaml|yml)\s*(.*?)```", re.S | re.I)
 
@@ -215,6 +218,20 @@ def safe_decode_ps_enc(text: str) -> list[tuple[str, str, str]]:
     return hits
 
 
+def _undefined_sigma_selections(detection: dict) -> list[str]:
+    """Selection names used in `condition` that `detection` never defines (wildcards allowed)."""
+    conditions = detection["condition"]
+    names = [k for k in detection if k not in ("condition", "timeframe")]
+    missing: list[str] = []
+    for cond in conditions if isinstance(conditions, list) else [conditions]:
+        for token in re.findall(r"[\w*.-]+", str(cond).split("|")[0]):
+            if token.lower() in {"and", "or", "not", "of", "all", "them"} or token.isdigit():
+                continue
+            if not any(fnmatch.fnmatchcase(str(n), token) for n in names):
+                missing.append(token)
+    return missing
+
+
 def validate_sigma_yaml_blocks(text: str) -> list[tuple[bool, str]]:
     """Validate every fenced YAML block in an assistant reply using StrictNoDupLoader."""
     results: list[tuple[bool, str]] = []
@@ -222,10 +239,14 @@ def validate_sigma_yaml_blocks(text: str) -> list[tuple[bool, str]]:
         block = m.group(1).strip()
         try:
             parsed = yaml.load(block, Loader=StrictNoDupLoader)
-            if isinstance(parsed, dict) and "detection" in parsed and "logsource" in parsed:
-                results.append((True, "STRICT_YAML_OK"))
-            else:
+            if not (isinstance(parsed, dict) and "detection" in parsed and "logsource" in parsed):
                 results.append((False, "YAML parsed but missing required Sigma keys ('logsource'/'detection')"))
+            elif not (isinstance(parsed["detection"], dict) and parsed["detection"].get("condition")):
+                results.append((False, "Sigma 'detection' has no 'condition'"))
+            elif missing := _undefined_sigma_selections(parsed["detection"]):
+                results.append((False, f"Sigma condition uses undefined selection(s): {', '.join(missing)}"))
+            else:
+                results.append((True, "STRICT_YAML_OK"))
         except Exception as e:
             results.append((False, str(e)))
     return results
@@ -253,18 +274,26 @@ def verify_and_annotate_attack_ids(
             expected_from_text.update(tids)
 
     corrections: list[str] = []
+    # The built-in fallback is a small subset: without the full STIX map, "not listed" does not mean "does not exist"
+    has_full_map = len(attack_map) > len(BUILTIN_ATTACK)
     for tid in cited_ids:
         if tid not in attack_map:
+            if not has_full_map:
+                warnings.append(f"Unverified ATT&CK ID {tid} (offline fallback list)")
+                continue
             warnings.append(f"Unknown ATT&CK ID {tid}")
             corrections.append(f"- `{tid}` no existe en MITRE ATT&CK Enterprise STIX.")
             continue
         official_name, official_tac = attack_map[tid]
         # Check if an adjacent sub-technique under the SAME parent (e.g. T1003.*) is strongly indicated
         parent = tid.split(".")[0]
-        sibling_expected = [e for e in expected_from_text if e.startswith(parent + ".") and e != tid]
-        # Verify whether the official name of `tid` appears or if a sibling's name appears next to `tid`!
-        off_tokens = [w for w in re.findall(r"[a-z0-9]{4,}", official_name.lower())]
-        name_matches = any(w in answer.lower() for w in off_tokens) if off_tokens else True
+        sibling_expected = [
+            e for e in expected_from_text if e.startswith(parent + ".") and e != tid and e not in cited_ids
+        ]
+        # Require every word of the official name: a single one such as "credentials" or "security"
+        # shows up in most answers and used to hide the mismatch
+        off_tokens = re.findall(r"[a-z0-9]{4,}", official_name.lower())
+        name_matches = all(w in answer.lower() for w in off_tokens)
         if sibling_expected and not name_matches:
             for exp_id in sorted(sibling_expected):
                 exp_name, exp_tac = attack_map[exp_id]
